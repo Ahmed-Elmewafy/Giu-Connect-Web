@@ -1,0 +1,70 @@
+﻿@using System.Data
+@using Giu_Connect_Web.Models
+@{
+    ViewData["Title"] = "Manage Users";
+    var users = ViewBag.AllUsers as List<Person> ?? new List<Person>();
+    var details = ViewBag.PersonDetails as DataTable;
+}
+
+<h2>Manage Users & View Complete Info</h2>
+
+@if (details != null && details.Rows.Count > 0)
+{
+    var row = details.Rows[0];
+    <div class="card border-primary mb-4">
+        <div class="card-header bg-primary text-white">
+            Complete Information: @row["full_name"] (@row["role"])
+        </div>
+        <div class="card-body">
+            <div class="row">
+                @foreach (DataColumn col in details.Columns)
+                {
+                    if (row[col] != DBNull.Value && !string.IsNullOrWhiteSpace(row[col].ToString()) && col.ColumnName != "password")
+                    {
+                        <div class="col-md-4 mb-2">
+                            <strong>@col.ColumnName:</strong> @row[col]
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+}
+
+<table class="table table-bordered table-striped">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Full Name</th>
+            <th>Email</th>
+            <th>Status</th>
+            <th>Details</th>
+            <th>Change Status</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var u in users)
+        {
+            <tr>
+                <td>@u.PersonId</td>
+                <td>@u.FullName</td>
+                <td>@u.Email</td>
+                <td><span class="badge bg-info text-dark">@u.AccountStatus</span></td>
+                <td>
+                    <a asp-action="Users" asp-route-selectedPersonId="@u.PersonId" class="btn btn-sm btn-outline-primary">View Full Info</a>
+                </td>
+                <td>
+                    <form asp-action="UpdateStatus" method="post" class="d-flex gap-1">
+                        <input type="hidden" name="personId" value="@u.PersonId" />
+                        <select name="accountStatus" class="form-select form-select-sm" style="width: 140px;">
+                            <option value="Active" selected="@(u.AccountStatus == "Active")">Active</option>
+                            <option value="Not Active" selected="@(u.AccountStatus == "Not Active")">Not Active</option>
+                            <option value="Suspended" selected="@(u.AccountStatus == "Suspended")">Suspended</option>
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-warning">Update</button>
+                    </form>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
