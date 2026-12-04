@@ -1,9 +1,23 @@
-﻿<!DOCTYPE html>
+@using Microsoft.AspNetCore.Http
+@{
+    var personId = Context.Session.GetInt32("PersonId");
+    var roles = (Context.Session.GetString("Roles") ?? "").Split(',');
+    var fullName = Context.Session.GetString("FullName") ?? "";
+    var profilePic = Context.Session.GetString("ProfilePic");
+    var nameParts = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    var initials = nameParts.Length switch
+    {
+        0 => "?",
+        1 => nameParts[0].Substring(0, 1).ToUpper(),
+        _ => (nameParts[0].Substring(0, 1) + nameParts[^1].Substring(0, 1)).ToUpper()
+    };
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - GIU Germany Connect</title>
+    <title>@ViewData["Title"] - GIU Connect</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
@@ -12,40 +26,48 @@
     <header>
         <nav class="navbar navbar-expand-md navbar-toggleable-sm navbar-light bg-white border-bottom" aria-label="Main navigation">
             <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">GIU Germany Connect</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-md-inline-flex justify-content-between" id="navbarSupportedContent">
-                    @using Microsoft.AspNetCore.Http
-                @{
-                        var personId = Context.Session.GetInt32("PersonId");
-                        var roles = (Context.Session.GetString("Roles") ?? "").Split(',');
-                    }
-                    <ul class="navbar-nav flex-grow-1">
-                        @if (personId != null)
-                        {
-                            <li class="nav-item">
-                                <a class="nav-link text-dark" asp-controller="Home" asp-action="Index">Dashboard</a>
-                            </li>
-
-                            @if (roles.Contains("SystemAdmin"))
+                <a class="navbar-brand brand-logo" asp-area="" asp-controller="Home" asp-action="Index" aria-label="GIU Connect home">
+                    <img src="~/images/giu-logo.png" alt="GIU" />
+                    <span>Connect</span>
+                </a>
+                @if (personId != null)
+                {
+                    <div class="dropdown profile-menu order-md-last ms-auto me-2 me-md-0">
+                        <button class="profile-avatar" type="button" id="profileMenuButton" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Open profile menu for @fullName">
+                            @if (!string.IsNullOrEmpty(profilePic))
                             {
-                                <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-controller="Admin" asp-action="Users">Manage Users</a>
-                                </li>
-                                <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-controller="Admin" asp-action="CreateUser">Create User</a>
-                                </li>
+                                <img src="@profilePic" alt="" />
                             }
-                        }
-                    </ul>
-                    @if (personId != null)
-                    {
-                        <a class="btn btn-outline-danger btn-sm" asp-controller="Account" asp-action="Logout">Log out</a>
-                    }
-                </div>
+                            else
+                            {
+                                <span aria-hidden="true">@initials</span>
+                            }
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="profileMenuButton">
+                            <li class="dropdown-header">@fullName</li>
+                            <li><a class="dropdown-item" asp-controller="Home" asp-action="Index">Dashboard</a></li>
+                            <li><hr class="dropdown-divider" /></li>
+                            <li><a class="dropdown-item" asp-controller="Account" asp-action="Logout">Log out</a></li>
+                        </ul>
+                    </div>
+                }
+                @if (personId != null && roles.Contains("SystemAdmin"))
+                {
+                    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                            aria-expanded="false" aria-label="Toggle navigation">
+                        <span class="navbar-toggler-icon"></span>
+                    </button>
+                    <div class="navbar-collapse collapse" id="navbarSupportedContent">
+                        <ul class="navbar-nav flex-grow-1">
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Admin" asp-action="Users">Manage Users</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-dark" asp-controller="Admin" asp-action="CreateUser">Create User</a>
+                            </li>
+                        </ul>
+                    </div>
+                }
             </div>
         </nav>
     </header>
@@ -65,7 +87,7 @@
 
     <footer class="border-top footer text-muted">
         <div class="container">
-            <span>&copy; 2026 GIU Germany Connect</span>
+            <span>&copy; 2026 GIU Connect</span>
             <span class="mx-2" aria-hidden="true">/</span>
             <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
         </div>

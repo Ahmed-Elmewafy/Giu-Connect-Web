@@ -1,0 +1,40 @@
+@{
+    ViewData["Title"] = "Add Course";
+    var programs = ViewBag.Programs as List<Giu_Connect_Web.Models.Program> ?? new();
+}
+
+<div class="page-heading">
+    <h1>Add Course</h1>
+</div>
+
+<section class="panel">
+    <form asp-action="AddCourse" method="post" class="row g-3">
+        <div class="col-md-4">
+            <label class="form-label" for="course-code">Course Code</label>
+            <input type="text" name="code" id="course-code" class="form-control" maxlength="20" placeholder="Example: CSEN401" required />
+        </div>
+        <div class="col-md-8">
+            <label class="form-label" for="course-title">Title</label>
+            <input type="text" name="title" id="course-title" class="form-control" maxlength="150" required />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="course-hours">Credit Hours</label>
+            <input type="number" name="creditHours" id="course-hours" class="form-control" min="1" required />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="course-level">Level</label>
+            <input type="number" name="level" id="course-level" class="form-control" min="1" required />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="course-program">Program</label>
+            <select name="programId" id="course-program" class="form-select" required>
+                <option value="">Select a program</option>
+                @foreach (var p in programs)
+                {
+                    <option value="@p.ProgramId">@p.Name (@p.DegreeLevel)</option>
+                }
+            </select>
+        </div>
+        <div class="col-12"><button type="submit" class="btn btn-primary">Add Course</button></div>
+    </form>
+</section>

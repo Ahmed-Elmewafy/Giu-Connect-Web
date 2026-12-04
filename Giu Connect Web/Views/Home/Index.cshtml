@@ -1,11 +1,54 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@using Microsoft.AspNetCore.Http
+@{
+    ViewData["Title"] = "Dashboard";
+    var roles = (Context.Session.GetString("Roles") ?? "").Split(',');
+    var fullName = Context.Session.GetString("FullName") ?? "";
+    var firstName = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
 }
 
-<section class="home-intro" aria-labelledby="home-heading">
-    <div class="home-intro-content">
-        <p class="eyebrow">GIU Germany Connect</p>
-        <h1 id="home-heading">University connections, in one place.</h1>
-        <p>A shared portal for students, academics, partners, and administrators to manage their connections with GIU Germany.</p>
+@if (roles.Contains("SystemAdmin"))
+{
+    <section class="admin-welcome" aria-labelledby="home-heading">
+        <h1 id="home-heading">Welcome, @firstName</h1>
+        <p>You are signed in as a System Admin. Choose what you would like to do.</p>
+    </section>
+
+    <h2 class="section-title">People &amp; Accounts</h2>
+    <div class="function-grid">
+        <a class="function-tile" asp-controller="Admin" asp-action="Users">
+            <strong>Manage Users</strong>
+            <span>See user counts by role, find a person by ID, view full details and change their account.</span>
+        </a>
+        <a class="function-tile" asp-controller="Admin" asp-action="CreateUser">
+            <strong>Create User</strong>
+            <span>Add a student, GIU academic, partner professor or company representative.</span>
+        </a>
+        <a class="function-tile" asp-controller="Admin" asp-action="SendNotification">
+            <strong>Send Notification</strong>
+            <span>Send a message to any person in the portal.</span>
+        </a>
     </div>
-</section>
+
+    <h2 class="section-title">Academic Catalogue</h2>
+    <div class="function-grid">
+        <a class="function-tile" asp-controller="Admin" asp-action="AddProgram">
+            <strong>Add Degree Program</strong>
+            <span>Add a new degree program to a department.</span>
+        </a>
+        <a class="function-tile" asp-controller="Admin" asp-action="AddCourse">
+            <strong>Add Course</strong>
+            <span>Add a new course to a program.</span>
+        </a>
+        <a class="function-tile" asp-controller="Admin" asp-action="AddPartnerUniversity">
+            <strong>Add Partner University</strong>
+            <span>Register a new partner university.</span>
+        </a>
+    </div>
+}
+else
+{
+    <section class="admin-welcome" aria-labelledby="home-heading">
+        <h1 id="home-heading">Welcome, @firstName</h1>
+        <p>A shared portal for students, academics, partners, and administrators to manage their connections with GIU.</p>
+    </section>
+}

@@ -106,11 +106,18 @@ namespace Giu_Connect_Web.Controllers
 
         // POST: /Account/SetPassword
         [HttpPost]
-        public async Task<IActionResult> SetPassword(string email, string phone, string newPassword)
+        public async Task<IActionResult> SetPassword(string email, string phone, string newPassword, string confirmPassword)
         {
-            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(phone) || string.IsNullOrWhiteSpace(newPassword))
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(phone) ||
+                string.IsNullOrWhiteSpace(newPassword) || string.IsNullOrWhiteSpace(confirmPassword))
             {
-                TempData["Error"] = "All fields are required. Please enter your email, registered phone number, and new password.";
+                TempData["Error"] = "All fields are required. Please enter your email, registered phone number, new password, and confirm it.";
+                return View();
+            }
+
+            if (newPassword != confirmPassword)
+            {
+                TempData["Error"] = "Passwords do not match. Please re-enter the same password in both fields.";
                 return View();
             }
 

@@ -1,0 +1,40 @@
+@{
+    ViewData["Title"] = "Add Degree Program";
+    var departments = ViewBag.Departments as List<Department> ?? new();
+}
+
+<div class="page-heading">
+    <h1>Add Degree Program</h1>
+</div>
+
+<section class="panel">
+    <form asp-action="AddProgram" method="post" class="row g-3">
+        <div class="col-md-6">
+            <label class="form-label" for="program-name">Program Name</label>
+            <input type="text" name="name" id="program-name" class="form-control" maxlength="150" required />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" for="program-dept">Department</label>
+            <select name="deptId" id="program-dept" class="form-select" required>
+                <option value="">Select a department</option>
+                @foreach (var d in departments)
+                {
+                    <option value="@d.DeptId">@d.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" for="program-level">Degree Level</label>
+            <input type="text" name="degreeLevel" id="program-level" class="form-control" maxlength="30" placeholder="Example: Bachelor" required />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" for="program-hours">Total Credit Hours</label>
+            <input type="number" name="totalCreditHours" id="program-hours" class="form-control" min="1" required />
+        </div>
+        <div class="col-12">
+            <label class="form-label" for="program-description">Description (optional)</label>
+            <textarea name="description" id="program-description" class="form-control" rows="3" maxlength="500"></textarea>
+        </div>
+        <div class="col-12"><button type="submit" class="btn btn-primary">Add Program</button></div>
+    </form>
+</section>

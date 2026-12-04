@@ -1,77 +1,229 @@
-﻿@using System.Data
-@using Giu_Connect_Web.Models
+@using System.Data
+@using Giu_Connect_Web.Controllers
 @{
     ViewData["Title"] = "Manage Users";
-    var users = ViewBag.AllUsers as List<Person> ?? new List<Person>();
+    var stats = ViewBag.Stats as DataTable;
+    var role = ViewBag.Role as string;
+    var searchId = ViewBag.SearchId as int?;
+    var searchError = ViewBag.SearchError as string;
+    var selected = ViewBag.SelectedPerson as Person;
     var details = ViewBag.PersonDetails as DataTable;
+    var isSelf = ViewBag.IsSelf as bool? ?? false;
+    var showAll = ViewBag.ShowAll as bool? ?? false;
+    var roleUsers = ViewBag.RoleUsers as List<Person> ?? new List<Person>();
+    var canProvide = role == "GIUAcademic" || role == "PartnerProfessor" || role == "CompanyRep";
 }
 
 <div class="page-heading">
-    <p class="eyebrow">Administration</p>
     <h1>Manage Users</h1>
 </div>
 
-@if (details != null && details.Rows.Count > 0)
-{
-    var row = details.Rows[0];
-    <section class="card admin-detail" aria-label="Selected user details">
-        <div class="card-header">
-            Complete Information: @row["full_name"] (@row["role"])
-        </div>
-        <div class="card-body">
-            <div class="row">
-                @foreach (DataColumn col in details.Columns)
-                {
-                    if (row[col] != DBNull.Value && !string.IsNullOrWhiteSpace(row[col].ToString()) && col.ColumnName != "password")
+@* User story 22: GetUserStatsByRole *@
+<section aria-labelledby="stats-heading">
+    <h2 class="section-title" id="stats-heading">Portal users by role</h2>
+    @if (stats != null && stats.Rows.Count > 0)
+    {
+        <div class="stat-grid">
+            @foreach (DataRow s in stats.Rows)
+            {
+                <div class="stat-card">
+                    <div class="stat-role">@s[0]</div>
+                    <span class="stat-total">@s[1]</span>
+                    @if (stats.Columns.Count > 2)
                     {
-                        <div class="col-md-4 mb-2">
-                            <strong>@col.ColumnName:</strong> @row[col]
-                        </div>
+                        <span class="stat-active">@s[2] active</span>
                     }
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <p class="text-muted">No user statistics available.</p>
+    }
+</section>
+
+<section class="panel" aria-labelledby="role-heading">
+    <h2 id="role-heading">1. Choose a role</h2>
+    <div class="role-picker">
+        @foreach (var r in AdminController.UserRoles)
+        {
+            <a asp-action="Users" asp-route-role="@r.Key" class="btn btn-outline-primary @(role == r.Key ? "active" : "")"
+               aria-current="@(role == r.Key ? "true" : null)">@r.Value</a>
+        }
+    </div>
+</section>
+
+@if (role != null)
+{
+    <section class="panel" aria-labelledby="search-heading">
+        <h2 id="search-heading">2. Find @AdminController.UserRoles[role].ToLower()</h2>
+        <form asp-action="Users" method="get" class="row g-2 align-items-end">
+            <input type="hidden" name="role" value="@role" />
+            <div class="col-sm-8 col-md-6">
+                <label class="form-label" for="search-id">Search by ID</label>
+                <input type="number" min="1" name="searchId" id="search-id" class="form-control" value="@searchId" placeholder="Enter person ID" required />
+            </div>
+            <div class="col-sm-4 col-md-3">
+                <button type="submit" class="btn btn-primary w-100">Search</button>
+            </div>
+        </form>
+        <a asp-action="Users" asp-route-role="@role" asp-route-showAll="true" class="btn btn-outline-primary mt-3">Show all</a>
+    </section>
+
+    @if (searchError != null)
+    {
+        <div class="alert alert-danger">@searchError</div>
+    }
+
+    @if (selected != null)
+    {
+        <section class="card admin-detail" aria-labelledby="details-heading">
+            <div class="card-header" id="details-heading">
+                #@selected.PersonId @selected.FullName
+                <span class="badge ms-2 @(selected.AccountStatus == "Active" ? "bg-success" : selected.AccountStatus == "Suspended" ? "bg-danger" : "bg-secondary")">@selected.AccountStatus</span>
+            </div>
+            <div class="card-body">
+                @if (details != null && details.Rows.Count > 0)
+                {
+                    var row = details.Rows[0];
+                    <div class="row">
+                        @foreach (DataColumn col in details.Columns)
+                        {
+                            if (col.ColumnName.Contains("password", StringComparison.OrdinalIgnoreCase)) continue;
+                            if (row[col] == DBNull.Value || string.IsNullOrWhiteSpace(row[col].ToString())) continue;
+                            <div class="col-md-4 mb-2">
+                                <strong>@col.ColumnName.Replace("_", " "):</strong> @row[col]
+                            </div>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="mb-0">No details returned for this person.</p>
                 }
             </div>
-        </div>
-    </section>
-}
+        </section>
 
-<div class="admin-table-wrap" role="region" aria-label="Users table" tabindex="0">
-    <table class="table table-bordered">
-        <thead>
-            <tr>
-                <th scope="col">ID</th>
-                <th scope="col">Full Name</th>
-                <th scope="col">Email</th>
-                <th scope="col">Status</th>
-                <th scope="col">Details</th>
-                <th scope="col">Change Status</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach (var u in users)
+        <section class="panel" aria-labelledby="actions-heading">
+            <h2 id="actions-heading">Actions</h2>
+            @if (isSelf)
             {
-                <tr>
-                    <td>@u.PersonId</td>
-                    <td>@u.FullName</td>
-                    <td>@u.Email</td>
-                    <td>
-                        <span class="badge @(u.AccountStatus == "Active" ? "bg-success" : u.AccountStatus == "Suspended" ? "bg-danger" : "bg-secondary")">@u.AccountStatus</span>
-                    </td>
-                    <td>
-                        <a asp-action="Users" asp-route-selectedPersonId="@u.PersonId" class="btn btn-sm btn-outline-primary">View Full Info</a>
-                    </td>
-                    <td>
-                        <form asp-action="UpdateStatus" method="post" class="d-flex gap-1">
-                            <input type="hidden" name="personId" value="@u.PersonId" />
-                            <select name="accountStatus" class="form-select form-select-sm" style="width: 140px;" aria-label="Account status for @u.FullName">
-                                <option value="Active" selected="@(u.AccountStatus == "Active")">Active</option>
-                                <option value="Not Active" selected="@(u.AccountStatus == "Not Active")">Not Active</option>
-                                <option value="Suspended" selected="@(u.AccountStatus == "Suspended")">Suspended</option>
-                            </select>
-                            <button type="submit" class="btn btn-sm btn-warning">Update</button>
-                        </form>
-                    </td>
-                </tr>
+                <p class="text-muted">This is your own account. Status changes are disabled to avoid locking yourself out.</p>
             }
-        </tbody>
-    </table>
-</div>
+            <div class="action-grid">
+                @if (!isSelf)
+                {
+                    <form asp-action="UpdateStatus" method="post">
+                        <h3>Account status</h3>
+                        <input type="hidden" name="personId" value="@selected.PersonId" />
+                        <input type="hidden" name="role" value="@role" />
+                        <label class="form-label" for="status-select">Status</label>
+                        <select name="accountStatus" id="status-select" class="form-select mb-2">
+                            <option value="Active" selected="@(selected.AccountStatus == "Active")">Active</option>
+                            <option value="Not Active" selected="@(selected.AccountStatus == "Not Active")">Not Active</option>
+                            <option value="Suspended" selected="@(selected.AccountStatus == "Suspended")">Suspended</option>
+                        </select>
+                        <button type="submit" class="btn btn-primary w-100">Update status</button>
+                    </form>
+                }
+
+                <form asp-action="UpdateContact" method="post">
+                    <h3>Contact details</h3>
+                    <input type="hidden" name="personId" value="@selected.PersonId" />
+                    <input type="hidden" name="role" value="@role" />
+                    <label class="form-label" for="contact-email">Email</label>
+                    <input type="email" name="email" id="contact-email" class="form-control mb-2" value="@selected.Email" required />
+                    <label class="form-label" for="contact-phone">Phone</label>
+                    <input type="text" name="phone" id="contact-phone" class="form-control mb-2" value="@selected.Phone" required />
+                    <button type="submit" class="btn btn-primary w-100">Update contact</button>
+                </form>
+
+                <form asp-action="SendNotification" method="post">
+                    <h3>Send notification</h3>
+                    <input type="hidden" name="recipientId" value="@selected.PersonId" />
+                    <input type="hidden" name="returnRole" value="@role" />
+                    <partial name="_NotificationFields" />
+                    <button type="submit" class="btn btn-primary w-100">Send</button>
+                </form>
+
+                @if (canProvide)
+                {
+                    <form asp-action="RegisterTopicProvider" method="post">
+                        <h3>Thesis topic provider</h3>
+                        <input type="hidden" name="personId" value="@selected.PersonId" />
+                        <input type="hidden" name="role" value="@role" />
+                        @if (selected.TopicProvider != null)
+                        {
+                            <p class="mb-0">Already allowed to submit thesis topics.</p>
+                        }
+                        else
+                        {
+                            <p>Allow this person to submit thesis topics.</p>
+                            <button type="submit" class="btn btn-primary w-100">Register as topic provider</button>
+                        }
+                    </form>
+
+                    <form asp-action="RegisterInterviewer" method="post">
+                        <h3>Interviewer</h3>
+                        <input type="hidden" name="personId" value="@selected.PersonId" />
+                        <input type="hidden" name="role" value="@role" />
+                        @if (selected.Interviewer != null)
+                        {
+                            <p class="mb-0">Already registered as an interviewer.</p>
+                        }
+                        else
+                        {
+                            <label class="form-label" for="interviewer-role">Interviewer role</label>
+                            <input type="text" name="interviewerRole" id="interviewer-role" class="form-control mb-2" maxlength="100" required />
+                            <button type="submit" class="btn btn-primary w-100">Register as interviewer</button>
+                        }
+                    </form>
+                }
+            </div>
+        </section>
+    }
+
+    @if (showAll)
+    {
+        <h2 class="section-title">All @AdminController.UserRoles[role].ToLower() (@roleUsers.Count)</h2>
+        @if (roleUsers.Count == 0)
+        {
+            <p class="text-muted">There are no @AdminController.UserRoles[role].ToLower() yet.</p>
+        }
+        else
+        {
+            <div class="admin-table-wrap" role="region" aria-label="Users table" tabindex="0">
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th scope="col">ID</th>
+                            <th scope="col">Full Name</th>
+                            <th scope="col">Email</th>
+                            <th scope="col">Phone</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Details</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var u in roleUsers)
+                        {
+                            <tr>
+                                <td>@u.PersonId</td>
+                                <td>@u.FullName</td>
+                                <td>@u.Email</td>
+                                <td>@u.Phone</td>
+                                <td>
+                                    <span class="badge @(u.AccountStatus == "Active" ? "bg-success" : u.AccountStatus == "Suspended" ? "bg-danger" : "bg-secondary")">@u.AccountStatus</span>
+                                </td>
+                                <td>
+                                    <a asp-action="Users" asp-route-role="@role" asp-route-searchId="@u.PersonId" class="btn btn-sm btn-outline-primary">View &amp; manage</a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    }
+}
