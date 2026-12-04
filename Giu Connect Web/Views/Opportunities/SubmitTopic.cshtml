@@ -1,0 +1,94 @@
+@using Giu_Connect_Web.Controllers
+@{
+    ViewData["Title"] = "Submit Thesis Topic";
+    var supervisors = ViewBag.Supervisors as List<LookupItem> ?? new();
+    var coSupervisors = ViewBag.CoSupervisors as List<LookupItem> ?? new();
+    var agreements = ViewBag.Agreements as List<LookupItem> ?? new();
+    var isAcademic = ViewBag.IsAcademic as bool? ?? false;
+    var me = ViewBag.Me as int?;
+}
+
+<div class="page-heading">
+    <h1>Submit Thesis Topic</h1>
+</div>
+
+<section class="panel">
+    <form asp-action="SubmitTopic" method="post" class="row g-3">
+        <div class="col-md-8">
+            <label class="form-label" for="t-title">Title</label>
+            <input type="text" name="title" id="t-title" class="form-control" maxlength="200" required />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="t-mode">Location mode</label>
+            <select name="locationMode" id="t-mode" class="form-select" required>
+                @foreach (var m in OpportunitiesController.LocationModes)
+                {
+                    <option value="@m">@m</option>
+                }
+            </select>
+        </div>
+        <div class="col-12">
+            <label class="form-label" for="t-description">Description</label>
+            <textarea name="description" id="t-description" class="form-control" rows="3" maxlength="1000" required></textarea>
+        </div>
+        <div class="col-12">
+            <label class="form-label" for="t-outcomes">Expected outcomes</label>
+            <textarea name="expectedOutcomes" id="t-outcomes" class="form-control" rows="2" maxlength="500" required></textarea>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="t-open">Applications open</label>
+            <input type="date" name="appOpenDate" id="t-open" class="form-control" required />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="t-close">Applications close</label>
+            <input type="date" name="appCloseDate" id="t-close" class="form-control" required />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="t-capacity">Capacity</label>
+            <input type="number" min="1" name="capacity" id="t-capacity" class="form-control" value="1" required />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" for="t-supervisor">GIU supervisor</label>
+            <select name="supervisorId" id="t-supervisor" class="form-select" required>
+                <option value="">Select a supervisor</option>
+                @foreach (var s in supervisors)
+                {
+                    <option value="@s.Id" selected="@(isAcademic && s.Id == me)">@s.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" for="t-cosupervisor">Partner co-supervisor (optional)</label>
+            <select name="coSupervisorId" id="t-cosupervisor" class="form-select">
+                <option value="">No co-supervisor</option>
+                @foreach (var c in coSupervisors)
+                {
+                    <option value="@c.Id">@c.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-12">
+            <label class="form-label" for="t-agreement">Cooperation agreement (optional)</label>
+            <select name="agreementId" id="t-agreement" class="form-select">
+                <option value="">No agreement</option>
+                @foreach (var a in agreements)
+                {
+                    <option value="@a.Id">@a.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="t-funding">Funding (optional)</label>
+            <input type="text" name="fundingInfo" id="t-funding" class="form-control" maxlength="300" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="t-travel">Travel (optional)</label>
+            <input type="text" name="travelInfo" id="t-travel" class="form-control" maxlength="300" />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="t-stay">Accommodation (optional)</label>
+            <input type="text" name="accommodationInfo" id="t-stay" class="form-control" maxlength="300" />
+        </div>
+        <div class="col-12"><button type="submit" class="btn btn-primary">Submit topic</button></div>
+    </form>
+</section>

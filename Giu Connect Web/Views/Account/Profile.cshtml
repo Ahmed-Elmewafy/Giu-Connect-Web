@@ -1,0 +1,72 @@
+@model Person
+@using Microsoft.AspNetCore.Http
+@{
+    ViewData["Title"] = "My Profile";
+    var roles = (Context.Session.GetString("Roles") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
+    var roleNames = new Dictionary<string, string>
+    {
+        ["Student"] = "Student",
+        ["GIUAcademic"] = "GIU Academic",
+        ["PartnerProfessor"] = "Partner Professor",
+        ["CompanyRep"] = "Company Representative",
+        ["TopicProvider"] = "Topic Provider",
+        ["Interviewer"] = "Interviewer"
+    };
+    var nameParts = Model.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    var initials = nameParts.Length switch
+    {
+        0 => "?",
+        1 => nameParts[0].Substring(0, 1).ToUpper(),
+        _ => (nameParts[0].Substring(0, 1) + nameParts[^1].Substring(0, 1)).ToUpper()
+    };
+}
+
+<div class="page-heading">
+    <h1>My Profile</h1>
+</div>
+
+<section class="panel profile-panel" aria-labelledby="picture-heading">
+    <div class="profile-picture-large" aria-hidden="@(string.IsNullOrEmpty(Model.ProfilePicture) ? "true" : null)">
+        @if (!string.IsNullOrEmpty(Model.ProfilePicture))
+        {
+            <img src="@Model.ProfilePicture" alt="Your profile picture" />
+        }
+        else
+        {
+            <span>@initials</span>
+        }
+    </div>
+    <div class="profile-summary">
+        <h2 id="picture-heading">@Model.FullName</h2>
+        <dl class="detail-list">
+            <div><dt>Email</dt><dd>@Model.Email</dd></div>
+            <div><dt>Phone</dt><dd>@Model.Phone</dd></div>
+            <div><dt>Roles</dt><dd>@string.Join(", ", roles.Select(r => roleNames.GetValueOrDefault(r, r)))</dd></div>
+        </dl>
+
+        <div class="action-buttons mt-3">
+            <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#action-picture" aria-expanded="false" aria-controls="action-picture">
+                @(string.IsNullOrEmpty(Model.ProfilePicture) ? "Upload picture" : "Change picture")
+            </button>
+            @if (!string.IsNullOrEmpty(Model.ProfilePicture))
+            {
+                <form asp-action="RemoveProfilePicture" method="post">
+                    <button type="submit" class="btn btn-outline-danger btn-compact">Remove picture</button>
+                </form>
+            }
+            @if (roles.Contains("Student"))
+            {
+                <a class="btn btn-outline-primary btn-compact" asp-controller="Student" asp-action="Profile">Student profile</a>
+            }
+        </div>
+
+        <div class="collapse action-panel" id="action-picture">
+            <form asp-action="UploadProfilePicture" method="post" enctype="multipart/form-data">
+                <label class="form-label" for="picture-file">Profile picture</label>
+                <input type="file" name="picture" id="picture-file" class="form-control mb-2" accept=".jpg,.jpeg,.png,.webp,.gif,image/*" required />
+                <p class="form-text mt-0 mb-3">JPG, PNG, WEBP or GIF, up to 2 MB.</p>
+                <button type="submit" class="btn btn-primary btn-compact">Upload</button>
+            </form>
+        </div>
+    </div>
+</section>

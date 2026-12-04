@@ -1,0 +1,43 @@
+@{
+    ViewData["Title"] = "Partner History";
+    var universities = ViewBag.PartnerUniversities as List<LookupItem> ?? new();
+    var uniId = ViewBag.UniId as int?;
+    var selectedName = universities.FirstOrDefault(u => u.Id == uniId)?.Name;
+}
+
+<div class="page-heading">
+    <a asp-action="Agreements" class="back-link">&larr; Back to agreements</a>
+    <h1>Partner History</h1>
+</div>
+
+<div id="history-app" data-ajax-region>
+    <section class="panel" aria-labelledby="partner-heading">
+        <h2 id="partner-heading">Choose a partner university</h2>
+        <form asp-action="PartnerHistory" method="get" data-ajax class="search-form">
+            <label class="form-label" for="uni">Partner university</label>
+            <div class="input-group search-group">
+                <select name="uniId" id="uni" class="form-select" required>
+                    <option value="">Select a partner university</option>
+                    @foreach (var u in universities)
+                    {
+                        <option value="@u.Id" selected="@(u.Id == uniId)">@u.Name</option>
+                    }
+                </select>
+                <button type="submit" class="btn btn-primary btn-compact">Show</button>
+            </div>
+        </form>
+    </section>
+
+    @if (uniId.HasValue)
+    {
+        <h2 class="section-title">Cooperation history with @(selectedName ?? $"university #{uniId}")</h2>
+        <p class="text-muted">Agreements, opportunities, professor visits and research projects.</p>
+        <partial name="_ResultTable" model="@(new ResultTable
+        {
+            Table = ViewBag.History as DataTable,
+            Error = ViewBag.Error as string,
+            Label = "Cooperation history",
+            EmptyMessage = "There is no cooperation history with this university yet."
+        })" />
+    }
+</div>

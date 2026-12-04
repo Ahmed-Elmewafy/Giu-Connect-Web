@@ -27,6 +27,10 @@
             <strong>Send Notification</strong>
             <span>Send a message to any person in the portal.</span>
         </a>
+        <a class="function-tile" asp-controller="Notifications" asp-action="Index">
+            <strong>My Notifications</strong>
+            <span>Read your notifications and mark them as read.</span>
+        </a>
     </div>
 
     <h2 class="section-title">Academic Catalogue</h2>
@@ -49,6 +53,126 @@ else
 {
     <section class="admin-welcome" aria-labelledby="home-heading">
         <h1 id="home-heading">Welcome, @firstName</h1>
-        <p>A shared portal for students, academics, partners, and administrators to manage their connections with GIU.</p>
+        <p>Choose what you would like to do.</p>
     </section>
+
+    @if (roles.Contains("Student"))
+    {
+        <h2 class="section-title">My Studies</h2>
+        <div class="function-grid">
+            <a class="function-tile" asp-controller="Student" asp-action="Profile">
+                <strong>Student Profile</strong>
+                <span>See your program, department and faculty, update your details, and add courses and skills.</span>
+            </a>
+        </div>
+
+        <h2 class="section-title">Opportunities &amp; Applications</h2>
+        <div class="function-grid">
+            <a class="function-tile" asp-controller="Student" asp-action="Opportunities">
+                <strong>Browse Opportunities</strong>
+                <span>Find open thesis topics, short programs and mobility programs, and apply.</span>
+            </a>
+            <a class="function-tile" asp-controller="Student" asp-action="Applications">
+                <strong>My Applications</strong>
+                <span>Follow the status of your applications and withdraw pending ones.</span>
+            </a>
+            <a class="function-tile" asp-controller="Student" asp-action="Interviews">
+                <strong>My Interviews</strong>
+                <span>See your upcoming and past interviews.</span>
+            </a>
+            <a class="function-tile" asp-controller="Student" asp-action="Participations">
+                <strong>My Participations</strong>
+                <span>See the short programs and mobilities you take part in.</span>
+            </a>
+        </div>
+    }
+
+    @if (roles.Contains("GIUAcademic"))
+    {
+        <h2 class="section-title">Cooperation</h2>
+        <div class="function-grid">
+            <a class="function-tile" asp-controller="Cooperation" asp-action="Agreements">
+                <strong>Cooperation Agreements</strong>
+                <span>Create mobility agreements and update the status of agreements.</span>
+            </a>
+            <a class="function-tile" asp-controller="Cooperation" asp-action="Expiring">
+                <strong>Expiring Agreements</strong>
+                <span>See active agreements that end within a number of days.</span>
+            </a>
+            <a class="function-tile" asp-controller="Cooperation" asp-action="PartnerHistory">
+                <strong>Partner History</strong>
+                <span>See the complete cooperation history with a partner university.</span>
+            </a>
+            <a class="function-tile" asp-controller="Cooperation" asp-action="Visits">
+                <strong>Professor Visits</strong>
+                <span>Schedule visits by partner professors and plan their agenda.</span>
+            </a>
+            <a class="function-tile" asp-controller="Cooperation" asp-action="Dashboard">
+                <strong>Partner Dashboard</strong>
+                <span>Activity of every partner university at a glance.</span>
+            </a>
+        </div>
+
+        <h2 class="section-title">Opportunities &amp; Selection</h2>
+        <div class="function-grid">
+            <a class="function-tile" asp-controller="Opportunities" asp-action="Index">
+                <strong>Manage Opportunities</strong>
+                <span>Create short programs and choose which degree programs are eligible.</span>
+            </a>
+            <a class="function-tile" asp-controller="Opportunities" asp-action="Applications">
+                <strong>Review Applications</strong>
+                <span>Schedule interviews, accept or reject applicants and create participations.</span>
+            </a>
+            <a class="function-tile" asp-controller="Opportunities" asp-action="FillRates">
+                <strong>Fill Rates</strong>
+                <span>See how full every open opportunity is.</span>
+            </a>
+        </div>
+
+        <h2 class="section-title">Research</h2>
+        <div class="function-grid">
+            <a class="function-tile" asp-controller="Research" asp-action="Create">
+                <strong>Create Research Project</strong>
+                <span>Start a research project as its principal investigator.</span>
+            </a>
+        </div>
+    }
+
+    @if (roles.Contains("PartnerProfessor"))
+    {
+        <h2 class="section-title">Visits &amp; Research</h2>
+        <div class="function-grid">
+            <a class="function-tile" asp-controller="Partner" asp-action="Visits">
+                <strong>My Visits to GIU</strong>
+                <span>Request a visit under a cooperation agreement and view your visit agendas.</span>
+            </a>
+            <a class="function-tile" asp-controller="Research" asp-action="MyProjects">
+                <strong>My Research Projects</strong>
+                <span>Join research projects and see the ones you take part in.</span>
+            </a>
+        </div>
+    }
+
+    @if (roles.Contains("TopicProvider"))
+    {
+        <h2 class="section-title">Thesis Topics</h2>
+        <div class="function-grid">
+            <a class="function-tile" asp-controller="Opportunities" asp-action="SubmitTopic">
+                <strong>Submit Thesis Topic</strong>
+                <span>Offer a new thesis topic to students.</span>
+            </a>
+        </div>
+    }
+
+    <h2 class="section-title">My Account</h2>
+    <div class="function-grid">
+        <a class="function-tile" asp-controller="Notifications" asp-action="Index">
+            <strong>My Notifications</strong>
+            <span>Read your notifications and mark them as read.</span>
+        </a>
+        <a class="function-tile" asp-controller="Account" asp-action="Profile">
+            <strong>My Profile</strong>
+            <span>See your account details and change your profile picture.</span>
+        </a>
+    </div>
 }

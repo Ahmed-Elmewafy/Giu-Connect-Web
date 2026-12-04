@@ -679,10 +679,112 @@ h3 {
     overflow-wrap: anywhere;
 }
 
-#users-app.is-loading {
+[data-ajax-region].is-loading {
     opacity: .55;
     pointer-events: none;
     transition: opacity .15s;
+}
+
+.action-panel > form.wide-form {
+    max-width: 860px;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.back-link {
+    display: inline-block;
+    margin-bottom: .5rem;
+    font-size: .85rem;
+    font-weight: 700;
+}
+
+.empty-note {
+    padding: 1rem 1.25rem;
+    border: 1px dashed var(--giu-line);
+    background: var(--giu-paper);
+}
+
+.row-actions {
+    white-space: nowrap;
+}
+
+.row-actions .btn.active {
+    color: var(--giu-paper);
+    border-color: var(--giu-orange);
+    background: var(--giu-orange);
+}
+
+.profile-panel {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2rem;
+    align-items: flex-start;
+}
+
+.profile-picture-large {
+    display: grid;
+    flex: 0 0 auto;
+    width: 9rem;
+    height: 9rem;
+    place-items: center;
+    overflow: hidden;
+    border: 4px solid var(--giu-orange);
+    border-radius: 50%;
+    color: var(--giu-paper);
+    background: var(--giu-ink);
+    font-size: 2.5rem;
+    font-weight: 800;
+}
+
+.profile-picture-large img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.profile-summary {
+    flex: 1 1 320px;
+    min-width: 0;
+}
+
+.notification-list {
+    display: grid;
+    gap: .75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.notification-item {
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--giu-line);
+    border-left: 5px solid var(--giu-orange);
+    background: var(--giu-paper);
+}
+
+.notification-item.is-read {
+    border-left-color: var(--giu-line);
+    background: var(--giu-mist);
+}
+
+.notification-item p {
+    margin: .5rem 0;
+}
+
+.notification-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    align-items: center;
+    color: var(--giu-muted);
+    font-size: .8rem;
+}
+
+.unread-dot {
+    color: var(--giu-orange);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .06em;
 }
 
 .content-panel {

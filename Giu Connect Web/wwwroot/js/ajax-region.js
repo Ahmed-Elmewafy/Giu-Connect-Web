@@ -1,10 +1,10 @@
-// Manage Users: load role selection, search, "show all" and admin actions without a full page reload.
-// Links and forms marked with data-ajax are fetched in the background, and only the #users-app
-// section and the status messages are swapped with the server's response.
+// Pages with a [data-ajax-region] element (for example Manage Users) load their choices, searches and
+// actions without a full page reload. Links and forms marked with data-ajax are fetched in the
+// background, and only that region (matched by its id) and the status messages are swapped.
 (function () {
-    const app = document.getElementById("users-app");
+    const app = document.querySelector("[data-ajax-region]");
     const alerts = document.getElementById("page-alerts");
-    if (!app) return;
+    if (!app || !app.id) return;
 
     async function load(url, options, pushHistory) {
         app.setAttribute("aria-busy", "true");
@@ -13,7 +13,7 @@
             const response = await fetch(url, Object.assign({ headers: { "X-Requested-With": "fetch" } }, options));
             const html = await response.text();
             const doc = new DOMParser().parseFromString(html, "text/html");
-            const nextApp = doc.getElementById("users-app");
+            const nextApp = doc.getElementById(app.id);
             if (!response.ok || !nextApp) {
                 // Session expired or unexpected page (e.g. redirected to login): fall back to normal navigation.
                 window.location.href = response.url || url;
@@ -23,7 +23,7 @@
             const nextAlerts = doc.getElementById("page-alerts");
             if (alerts) alerts.innerHTML = nextAlerts ? nextAlerts.innerHTML : "";
             if (pushHistory && response.url) {
-                history.pushState({ usersApp: true }, "", response.url);
+                history.pushState({ ajaxRegion: app.id }, "", response.url);
             }
             if (alerts && alerts.children.length > 0) {
                 alerts.scrollIntoView({ behavior: "smooth", block: "nearest" });

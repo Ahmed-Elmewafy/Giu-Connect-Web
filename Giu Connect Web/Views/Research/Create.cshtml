@@ -1,0 +1,41 @@
+@{
+    ViewData["Title"] = "Create Research Project";
+    var agreements = ViewBag.ResearchAgreements as List<LookupItem> ?? new();
+}
+
+<div class="page-heading">
+    <h1>Create Research Project</h1>
+</div>
+
+<section class="panel">
+    <p class="text-muted">You will be registered as the project's principal investigator.</p>
+    <form asp-action="Create" method="post" class="row g-3">
+        <div class="col-md-8">
+            <label class="form-label" for="r-title">Title</label>
+            <input type="text" name="title" id="r-title" class="form-control" maxlength="200" required />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="r-agreement">Research agreement (optional)</label>
+            <select name="resAgreementId" id="r-agreement" class="form-select">
+                <option value="">No agreement</option>
+                @foreach (var a in agreements)
+                {
+                    <option value="@a.Id">@a.Name</option>
+                }
+            </select>
+        </div>
+        <div class="col-12">
+            <label class="form-label" for="r-description">Description</label>
+            <textarea name="description" id="r-description" class="form-control" rows="3" maxlength="1000" required></textarea>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" for="r-start">Start date</label>
+            <input type="date" name="startDate" id="r-start" class="form-control" required />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" for="r-end">End date</label>
+            <input type="date" name="endDate" id="r-end" class="form-control" required />
+        </div>
+        <div class="col-12"><button type="submit" class="btn btn-primary">Create project</button></div>
+    </form>
+</section>

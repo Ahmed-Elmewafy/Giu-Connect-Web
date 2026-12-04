@@ -140,38 +140,106 @@ namespace Giu_Connect_Web.Controllers
             TempData["Success"] = "Password created successfully! You can now log in with your new password.";
             return RedirectToAction("Login");
         }
-        // POST: /Account/UploadProfilePicture (Bonus)
-        [HttpPost]
-        public async Task<IActionResult> UploadProfilePicture(IFormFile picture)
+        private bool IsSignedInAdmin() =>
+            (HttpContext.Session.GetString("Roles") ?? "").Split(',').Contains("SystemAdmin");
+
+        // GET: /Account/Profile (Bonus: profile picture) - every user except System Admins
+        [HttpGet]
+        public async Task<IActionResult> Profile()
         {
             int? personId = HttpContext.Session.GetInt32("PersonId");
             if (personId == null) return RedirectToAction("Login");
+            if (IsSignedInAdmin()) return RedirectToAction("Index", "Home");
+
+            var person = await _context.People.FindAsync(personId.Value);
+            if (person == null) return RedirectToAction("Logout");
+            return View(person);
+        }
+
+        private static readonly string[] AllowedImageTypes = { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
+        private const long MaxImageBytes = 2 * 1024 * 1024;
+
+        // POST: /Account/UploadProfilePicture (Bonus)
+        [HttpPost]
+        public async Task<IActionResult> UploadProfilePicture(IFormFile? picture)
+        {
+            int? personId = HttpContext.Session.GetInt32("PersonId");
+            if (personId == null) return RedirectToAction("Login");
+            if (IsSignedInAdmin()) return RedirectToAction("Index", "Home");
 
             if (picture == null || picture.Length == 0)
             {
-                TempData["Error"] = "Upload failed: Please select a valid image file.";
-                return RedirectToAction("Index", "Home");
+                TempData["Error"] = "Upload failed: Please choose an image file first.";
+                return RedirectToAction("Profile");
             }
+
+            string extension = Path.GetExtension(picture.FileName).ToLowerInvariant();
+            if (!AllowedImageTypes.Contains(extension) || !picture.ContentType.StartsWith("image/"))
+            {
+                TempData["Error"] = "Upload failed: The file must be a JPG, PNG, WEBP or GIF image.";
+                return RedirectToAction("Profile");
+            }
+            if (picture.Length > MaxImageBytes)
+            {
+                TempData["Error"] = "Upload failed: The image is larger than 2 MB. Choose a smaller image.";
+                return RedirectToAction("Profile");
+            }
+
+            var person = await _context.People.FindAsync(personId.Value);
+            if (person == null) return RedirectToAction("Logout");
 
             string folder = Path.Combine(_env.WebRootPath, "uploads");
             Directory.CreateDirectory(folder);
-            string fileName = $"user_{personId}_{Guid.NewGuid():N}{Path.GetExtension(picture.FileName)}";
+            string fileName = $"user_{personId}_{Guid.NewGuid():N}{extension}";
             using (var stream = new FileStream(Path.Combine(folder, fileName), FileMode.Create))
             {
                 await picture.CopyToAsync(stream);
             }
 
-            string url = "/uploads/" + fileName;
-            var person = await _context.People.FindAsync(personId.Value);
-            if (person != null)
+            // Remove the previous picture file so old uploads do not pile up
+            string? oldPicture = person.ProfilePicture;
+            if (!string.IsNullOrEmpty(oldPicture) && oldPicture.StartsWith("/uploads/"))
             {
-                person.ProfilePicture = url;
-                await _context.SaveChangesAsync();
-                HttpContext.Session.SetString("ProfilePic", url);
+                string oldPath = Path.Combine(folder, Path.GetFileName(oldPicture));
+                if (System.IO.File.Exists(oldPath)) System.IO.File.Delete(oldPath);
             }
 
+            string url = "/uploads/" + fileName;
+            person.ProfilePicture = url;
+            await _context.SaveChangesAsync();
+            HttpContext.Session.SetString("ProfilePic", url);
+
             TempData["Success"] = "Profile picture updated successfully.";
-            return RedirectToAction("Index", "Home");
+            return RedirectToAction("Profile");
+        }
+
+        // POST: /Account/RemoveProfilePicture (Bonus)
+        [HttpPost]
+        public async Task<IActionResult> RemoveProfilePicture()
+        {
+            int? personId = HttpContext.Session.GetInt32("PersonId");
+            if (personId == null) return RedirectToAction("Login");
+            if (IsSignedInAdmin()) return RedirectToAction("Index", "Home");
+
+            var person = await _context.People.FindAsync(personId.Value);
+            if (person == null) return RedirectToAction("Logout");
+            if (string.IsNullOrEmpty(person.ProfilePicture))
+            {
+                TempData["Error"] = "There is no profile picture to remove.";
+                return RedirectToAction("Profile");
+            }
+
+            if (person.ProfilePicture.StartsWith("/uploads/"))
+            {
+                string path = Path.Combine(_env.WebRootPath, "uploads", Path.GetFileName(person.ProfilePicture));
+                if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
+            }
+            person.ProfilePicture = null;
+            await _context.SaveChangesAsync();
+            HttpContext.Session.SetString("ProfilePic", "");
+
+            TempData["Success"] = "Profile picture removed.";
+            return RedirectToAction("Profile");
         }
 
         // GET: /Account/Logout

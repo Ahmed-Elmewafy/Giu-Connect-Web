@@ -46,6 +46,11 @@
                         <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="profileMenuButton">
                             <li class="dropdown-header">@fullName</li>
                             <li><a class="dropdown-item" asp-controller="Home" asp-action="Index">Dashboard</a></li>
+                            @if (!roles.Contains("SystemAdmin"))
+                            {
+                                <li><a class="dropdown-item" asp-controller="Account" asp-action="Profile">My profile</a></li>
+                            }
+                            <li><a class="dropdown-item" asp-controller="Notifications" asp-action="Index">Notifications</a></li>
                             <li><hr class="dropdown-divider" /></li>
                             <li><a class="dropdown-item" asp-controller="Account" asp-action="Logout">Log out</a></li>
                         </ul>
@@ -80,6 +85,7 @@
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/ajax-region.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

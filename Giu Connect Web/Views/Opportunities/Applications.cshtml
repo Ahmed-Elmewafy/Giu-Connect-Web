@@ -1,0 +1,131 @@
+@using Giu_Connect_Web.Controllers
+@{
+    ViewData["Title"] = "Review Applications";
+    var opportunities = ViewBag.OpportunityChoices as List<LookupItem> ?? new();
+    var oppId = ViewBag.OppId as int?;
+    var appId = ViewBag.AppId as int?;
+    var table = ViewBag.Applications as DataTable;
+    var error = ViewBag.Error as string;
+    var selected = table?.Rows.Cast<DataRow>().FirstOrDefault(r => r["app_id"] is int id && id == appId);
+    var selectedStatus = selected?["status"]?.ToString();
+
+    Func<DataRow, HelperResult> actions = @<text>
+        <a asp-action="Applications" asp-route-oppId="@oppId" asp-route-appId="@item["app_id"]" data-ajax
+           class="btn btn-sm btn-outline-primary @(item["app_id"] is int rowId && rowId == appId ? "active" : "")">Manage</a>
+    </text>;
+}
+
+<div class="page-heading">
+    <a asp-action="Index" class="back-link">&larr; Back to opportunities</a>
+    <h1>Review Applications</h1>
+</div>
+
+<div id="applications-app" data-ajax-region>
+    <section class="panel" aria-labelledby="opp-heading">
+        <h2 id="opp-heading">1. Choose an opportunity</h2>
+        <form asp-action="Applications" method="get" data-ajax class="search-form">
+            <label class="form-label" for="opp">Opportunity</label>
+            <div class="input-group search-group">
+                <select name="oppId" id="opp" class="form-select" required>
+                    <option value="">Select an opportunity</option>
+                    @foreach (var o in opportunities)
+                    {
+                        <option value="@o.Id" selected="@(o.Id == oppId)">@o.Name</option>
+                    }
+                </select>
+                <button type="submit" class="btn btn-primary btn-compact">Show</button>
+            </div>
+        </form>
+    </section>
+
+    @if (oppId.HasValue)
+    {
+        <h2 class="section-title">2. Applications</h2>
+        <partial name="_ResultTable" model="@(new ResultTable
+        {
+            Table = table,
+            Error = error,
+            Label = "Applications",
+            EmptyMessage = "No one has applied to this opportunity yet.",
+            Actions = actions
+        })" />
+    }
+
+    @if (selected != null)
+    {
+        <section class="panel mt-4" aria-labelledby="app-actions-heading">
+            <h2 id="app-actions-heading">3. Application #@appId - @selected["student_name"] <span class="badge bg-secondary ms-2">@selectedStatus</span></h2>
+            <div class="action-buttons">
+                <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#action-interview" aria-expanded="false" aria-controls="action-interview">Schedule interview</button>
+                <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#action-decide" aria-expanded="false" aria-controls="action-decide">Accept or reject</button>
+                <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#action-participation" aria-expanded="false" aria-controls="action-participation">Create participation</button>
+            </div>
+
+            <div id="action-panels">
+                <div class="collapse action-panel" id="action-interview" data-bs-parent="#action-panels">
+                    @if (selectedStatus != "Pending")
+                    {
+                        <p>Interviews can only be scheduled for pending applications.</p>
+                    }
+                    else
+                    {
+                        <form asp-action="ScheduleInterview" method="post" data-ajax>
+                            <input type="hidden" name="oppId" value="@oppId" />
+                            <input type="hidden" name="appId" value="@appId" />
+                            <label class="form-label" for="i-date">Date</label>
+                            <input type="date" name="date" id="i-date" class="form-control mb-2" min="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+                            <label class="form-label" for="i-time">Time</label>
+                            <input type="time" name="time" id="i-time" class="form-control mb-2" required />
+                            <label class="form-label" for="i-mode">Interview mode</label>
+                            <select name="locationMode" id="i-mode" class="form-select mb-3" required>
+                                @foreach (var m in OpportunitiesController.InterviewModes)
+                                {
+                                    <option value="@m">@m</option>
+                                }
+                            </select>
+                            <button type="submit" class="btn btn-primary btn-compact">Schedule interview</button>
+                        </form>
+                    }
+                </div>
+
+                <div class="collapse action-panel" id="action-decide" data-bs-parent="#action-panels">
+                    @if (selectedStatus != "Pending")
+                    {
+                        <p>A decision has already been made on this application (@selectedStatus).</p>
+                    }
+                    else
+                    {
+                        <form asp-action="Decide" method="post" data-ajax>
+                            <input type="hidden" name="oppId" value="@oppId" />
+                            <input type="hidden" name="appId" value="@appId" />
+                            <p>Record your decision for this application.</p>
+                            <div class="d-flex gap-2">
+                                <button type="submit" name="status" value="Accepted" class="btn btn-primary btn-compact">Accept</button>
+                                <button type="submit" name="status" value="Rejected" class="btn btn-outline-danger btn-compact">Reject</button>
+                            </div>
+                        </form>
+                    }
+                </div>
+
+                <div class="collapse action-panel" id="action-participation" data-bs-parent="#action-panels">
+                    @if (selectedStatus != "Accepted")
+                    {
+                        <p>Participations can only be created for accepted applications.</p>
+                    }
+                    else
+                    {
+                        <form asp-action="CreateParticipation" method="post" data-ajax>
+                            <input type="hidden" name="oppId" value="@oppId" />
+                            <input type="hidden" name="appId" value="@appId" />
+                            <label class="form-label" for="p-start">Start date</label>
+                            <input type="date" name="startDate" id="p-start" class="form-control mb-2" required />
+                            <label class="form-label" for="p-end">End date</label>
+                            <input type="date" name="endDate" id="p-end" class="form-control mb-3" required />
+                            <button type="submit" class="btn btn-primary btn-compact">Create participation</button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </section>
+    }
+</div>

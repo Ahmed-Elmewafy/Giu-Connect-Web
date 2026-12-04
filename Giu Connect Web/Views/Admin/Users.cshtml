@@ -45,7 +45,7 @@
     <h1>Manage Users</h1>
 </div>
 
-<div id="users-app">
+<div id="users-app" data-ajax-region>
     @* User story 22: GetUserStatsByRole *@
     <section aria-labelledby="stats-heading">
         <h2 class="section-title" id="stats-heading">Portal users by role</h2>
@@ -276,7 +276,3 @@
         }
     }
 </div>
-
-@section Scripts {
-    <script src="~/js/manage-users.js" asp-append-version="true"></script>
-}

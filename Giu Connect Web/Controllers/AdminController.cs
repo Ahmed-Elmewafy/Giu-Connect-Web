@@ -6,10 +6,8 @@ using Giu_Connect_Web.Models;
 
 namespace Giu_Connect_Web.Controllers
 {
-    public class AdminController : Controller
+    public class AdminController : PortalController
     {
-        private readonly GiuConnectContext _context;
-
         // Role keys used in the Manage Users page, with their display names.
         public static readonly Dictionary<string, string> UserRoles = new()
         {
@@ -20,13 +18,9 @@ namespace Giu_Connect_Web.Controllers
             ["SystemAdmin"] = "System Admins"
         };
 
-        public AdminController(GiuConnectContext context)
+        public AdminController(GiuConnectContext context) : base(context)
         {
-            _context = context;
         }
-
-        private bool IsAdmin() =>
-            (HttpContext.Session.GetString("Roles") ?? "").Split(',').Contains("SystemAdmin");
 
         private IQueryable<Person> PeopleInRole(string role) => role switch
         {
@@ -38,103 +32,6 @@ namespace Giu_Connect_Web.Controllers
                                                          p.PartnerProfessor == null && p.CompanyRep == null),
             _ => _context.People.Where(p => false)
         };
-
-        private async Task<DataTable> QueryAsync(string sql, params SqlParameter[] parameters)
-        {
-            var dt = new DataTable();
-            var conn = (SqlConnection)_context.Database.GetDbConnection();
-            if (conn.State != ConnectionState.Open) await conn.OpenAsync();
-            using var cmd = new SqlCommand(sql, conn);
-            cmd.Parameters.AddRange(parameters);
-            using var reader = await cmd.ExecuteReaderAsync();
-            dt.Load(reader);
-            return dt;
-        }
-
-        // Calls a Milestone 2 stored procedure by name. The parameter list is read from the database
-        // (DeriveParameters), so values are bound to the procedure's real parameters by name, OUTPUT
-        // parameters are supplied, and any confirmation message (PRINT, SELECT or OUTPUT) is returned.
-        // On failure the database error is shown to the user instead of crashing the page.
-        private async Task<(bool ok, string? message)> CallProcedureAsync(string procedure, string failurePrefix,
-            params (string name, object? value)[] values)
-        {
-            static string Norm(string n) => n.TrimStart('@').Replace("_", "").ToLowerInvariant();
-
-            try
-            {
-                var conn = (SqlConnection)_context.Database.GetDbConnection();
-                if (conn.State != ConnectionState.Open) await conn.OpenAsync();
-
-                var messages = new List<string>();
-                SqlInfoMessageEventHandler onInfo = (_, e) => messages.Add(e.Message);
-                conn.InfoMessage += onInfo;
-                try
-                {
-                    using var cmd = new SqlCommand(procedure, conn) { CommandType = CommandType.StoredProcedure };
-                    SqlCommandBuilder.DeriveParameters(cmd);
-
-                    var inputs = cmd.Parameters.Cast<SqlParameter>()
-                        .Where(p => p.Direction == ParameterDirection.Input || p.Direction == ParameterDirection.InputOutput)
-                        .ToList();
-                    bool allNamesMatch = values.All(v => inputs.Any(p => Norm(p.ParameterName) == Norm(v.name)));
-
-                    for (int i = 0; i < inputs.Count; i++)
-                    {
-                        object? value = null;
-                        if (allNamesMatch)
-                            value = values.FirstOrDefault(v => Norm(v.name) == Norm(inputs[i].ParameterName)).value;
-                        else if (i < values.Length)
-                            value = values[i].value;
-                        inputs[i].Value = value ?? DBNull.Value;
-                    }
-
-                    using (var reader = await cmd.ExecuteReaderAsync())
-                    {
-                        do
-                        {
-                            while (await reader.ReadAsync())
-                            {
-                                if (reader.FieldCount > 0 && !reader.IsDBNull(0))
-                                    messages.Add(reader.GetValue(0)?.ToString() ?? "");
-                            }
-                        } while (await reader.NextResultAsync());
-                    }
-
-                    foreach (SqlParameter p in cmd.Parameters)
-                    {
-                        if ((p.Direction == ParameterDirection.Output || p.Direction == ParameterDirection.InputOutput) && p.Value != DBNull.Value)
-                            messages.Add($"{p.ParameterName.TrimStart('@').Replace('_', ' ')}: {p.Value}");
-                    }
-                }
-                finally
-                {
-                    conn.InfoMessage -= onInfo;
-                }
-
-                var text = string.Join(" ", messages.Where(m => !string.IsNullOrWhiteSpace(m)));
-                // Procedures that report problems with PRINT/SELECT instead of RAISERROR
-                if (text.Contains("error", StringComparison.OrdinalIgnoreCase) ||
-                    text.Contains("fail", StringComparison.OrdinalIgnoreCase) ||
-                    text.Contains("not exist", StringComparison.OrdinalIgnoreCase) ||
-                    text.Contains("invalid", StringComparison.OrdinalIgnoreCase))
-                {
-                    TempData["Error"] = $"{failurePrefix}: {text}";
-                    return (false, text);
-                }
-                return (true, string.IsNullOrWhiteSpace(text) ? null : text);
-            }
-            catch (Exception ex)
-            {
-                var sqlError = ex as SqlException ?? ex.InnerException as SqlException;
-                var reason = sqlError?.Message ?? ex.Message;
-                TempData["Error"] = $"{failurePrefix}: {reason} Please check the entered values and try again.";
-                return (false, reason);
-            }
-        }
-
-        // Shows the procedure's own confirmation (its PRINT message) when it has one.
-        private void Succeed(string fallback, string? procedureMessage) =>
-            TempData["Success"] = string.IsNullOrWhiteSpace(procedureMessage) ? fallback : procedureMessage;
 
         // 1. Manage users: stats per role (GetUserStatsByRole), choose role, search by ID or show all (Requirement d & e)
         public async Task<IActionResult> Users(string? role, int? searchId, bool showAll = false)

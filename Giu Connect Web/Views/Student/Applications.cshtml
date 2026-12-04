@@ -1,0 +1,35 @@
+@{
+    ViewData["Title"] = "My Applications";
+    var table = ViewBag.Applications as DataTable;
+    var error = ViewBag.Error as string;
+
+    Func<DataRow, HelperResult> actions = @<text>
+        @if (item["Application Status"]?.ToString() == "Pending" && item["__id"] is int appId)
+        {
+            <form asp-action="Withdraw" method="post" data-ajax class="d-inline" onsubmit="return confirm('Withdraw this application? This cannot be undone.');">
+                <input type="hidden" name="appId" value="@appId" />
+                <button type="submit" class="btn btn-sm btn-outline-danger">Withdraw</button>
+            </form>
+        }
+        else
+        {
+            <span class="text-muted">-</span>
+        }
+    </text>;
+}
+
+<div class="page-heading">
+    <h1>My Applications</h1>
+</div>
+
+<div id="applications-app" data-ajax-region>
+    <partial name="_ResultTable" model="@(new ResultTable
+    {
+        Table = table,
+        Error = error,
+        Label = "My applications",
+        EmptyMessage = "You have not applied to any opportunity yet.",
+        Actions = actions
+    })" />
+    <p class="mt-3"><a asp-action="Opportunities" class="btn btn-outline-primary btn-compact">Browse opportunities</a></p>
+</div>

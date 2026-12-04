@@ -1,0 +1,46 @@
+@using System.Data
+@using Giu_Connect_Web.Controllers
+@{
+    ViewData["Title"] = "Browse Opportunities";
+    var type = ViewBag.Type as string;
+    var eligibleOnly = ViewBag.EligibleOnly as bool? ?? false;
+    var table = ViewBag.Opportunities as DataTable;
+    var error = ViewBag.Error as string;
+}
+
+<div class="page-heading">
+    <h1>Browse Opportunities</h1>
+</div>
+
+<div id="opportunities-app" data-ajax-region>
+    <section class="panel" aria-labelledby="type-heading">
+        <h2 id="type-heading">Choose what to see</h2>
+        <div class="role-picker">
+            @foreach (var t in StudentController.OpportunityTypes)
+            {
+                var active = !eligibleOnly && type == t;
+                <a asp-action="Opportunities" asp-route-type="@t" data-ajax class="btn btn-outline-primary btn-compact @(active ? "active" : "")" aria-current="@(active ? "true" : null)">Open @(t)s</a>
+            }
+            <a asp-action="Opportunities" asp-route-eligibleOnly="true" data-ajax class="btn btn-outline-primary btn-compact @(eligibleOnly ? "active" : "")" aria-current="@(eligibleOnly ? "true" : null)">Only ones I'm eligible for</a>
+        </div>
+    </section>
+
+    @if (eligibleOnly || type != null)
+    {
+        <h2 class="section-title">@(eligibleOnly ? "Open opportunities you are eligible for" : $"Open {type}s")</h2>
+        Func<DataRow, HelperResult> actions = @<text>
+            @if (item["__id"] is int id)
+            {
+                <a asp-action="Opportunity" asp-route-id="@id" class="btn btn-sm btn-outline-primary">View details</a>
+            }
+        </text>;
+        <partial name="_ResultTable" model="@(new ResultTable
+        {
+            Table = table,
+            Error = error,
+            Label = "Opportunities",
+            EmptyMessage = eligibleOnly ? "There are no open opportunities you are eligible for right now." : $"There are no open {type}s right now.",
+            Actions = actions
+        })" />
+    }
+</div>

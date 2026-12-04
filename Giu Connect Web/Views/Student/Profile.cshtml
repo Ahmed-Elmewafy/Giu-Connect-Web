@@ -1,0 +1,103 @@
+@using System.Data
+@{
+    ViewData["Title"] = "Student Profile";
+    var profile = ViewBag.Profile as DataTable;
+    var error = ViewBag.Error as string;
+    var student = ViewBag.Student as Student;
+    var courses = ViewBag.Courses as List<Course> ?? new();
+    var skills = ViewBag.Skills as List<Skill> ?? new();
+    var row = profile != null && profile.Rows.Count > 0 ? profile.Rows[0] : null;
+    string Show(string column) => row == null || !profile!.Columns.Contains(column) || row[column] == DBNull.Value
+        ? "-" : row[column] is decimal d ? d.ToString("0.00") : row[column].ToString()!;
+}
+
+<div class="page-heading">
+    <h1>Student Profile</h1>
+</div>
+
+@if (error != null)
+{
+    <div class="alert alert-danger">@error</div>
+}
+else if (row == null)
+{
+    <div class="alert alert-danger">Your student profile could not be found. Contact a System Admin.</div>
+}
+else
+{
+    <section class="card admin-detail" aria-labelledby="profile-heading">
+        <div class="card-header" id="profile-heading">@Show("Full Name") <span class="ms-2 text-muted">@Show("Student Number")</span></div>
+        <div class="card-body">
+            <div class="detail-group">
+                <h3>Contact</h3>
+                <dl class="detail-list">
+                    <div><dt>Email</dt><dd>@Show("Email")</dd></div>
+                    <div><dt>Phone</dt><dd>@Show("Phone Number")</dd></div>
+                </dl>
+            </div>
+            <div class="detail-group">
+                <h3>Studies</h3>
+                <dl class="detail-list">
+                    <div><dt>Program</dt><dd>@Show("Program Name")</dd></div>
+                    <div><dt>Department</dt><dd>@Show("Department Name")</dd></div>
+                    <div><dt>Faculty</dt><dd>@Show("Faculty Name")</dd></div>
+                    <div><dt>Current semester</dt><dd>@Show("Current Semester")</dd></div>
+                    <div><dt>GPA</dt><dd>@Show("GPA")</dd></div>
+                    <div><dt>Language level</dt><dd>@Show("Language Level")</dd></div>
+                    <div><dt>CV</dt><dd>@Show("CV")</dd></div>
+                </dl>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel" aria-labelledby="actions-heading">
+        <h2 id="actions-heading">Actions</h2>
+        <div class="action-buttons">
+            <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#action-update" aria-expanded="false" aria-controls="action-update">Update profile</button>
+            <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#action-course" aria-expanded="false" aria-controls="action-course">Add completed course</button>
+            <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#action-skill" aria-expanded="false" aria-controls="action-skill">Add skill</button>
+        </div>
+
+        <div id="action-panels">
+            <div class="collapse action-panel" id="action-update" data-bs-parent="#action-panels">
+                <form asp-action="UpdateProfile" method="post">
+                    <label class="form-label" for="semester">Current semester</label>
+                    <input type="number" min="1" name="currentSemester" id="semester" class="form-control mb-2" value="@student?.CurrentSemester" required />
+                    <label class="form-label" for="language">Language level</label>
+                    <input type="text" name="languageLevel" id="language" class="form-control mb-2" maxlength="30" value="@student?.LanguageLevel" placeholder="Example: B2" required />
+                    <label class="form-label" for="cv">CV</label>
+                    <input type="text" name="cv" id="cv" class="form-control mb-3" maxlength="300" value="@student?.Cv" placeholder="Link to your CV" required />
+                    <button type="submit" class="btn btn-primary btn-compact">Save changes</button>
+                </form>
+            </div>
+
+            <div class="collapse action-panel" id="action-course" data-bs-parent="#action-panels">
+                <form asp-action="AddCompletedCourse" method="post">
+                    <label class="form-label" for="course">Course</label>
+                    <select name="courseId" id="course" class="form-select mb-3" required>
+                        <option value="">Select a course</option>
+                        @foreach (var c in courses)
+                        {
+                            <option value="@c.CourseId">@c.Code - @c.Title</option>
+                        }
+                    </select>
+                    <button type="submit" class="btn btn-primary btn-compact">Record course</button>
+                </form>
+            </div>
+
+            <div class="collapse action-panel" id="action-skill" data-bs-parent="#action-panels">
+                <form asp-action="AddSkill" method="post">
+                    <label class="form-label" for="skill">Skill</label>
+                    <select name="skillId" id="skill" class="form-select mb-3" required>
+                        <option value="">Select a skill</option>
+                        @foreach (var s in skills)
+                        {
+                            <option value="@s.SkillId">@s.Name@(string.IsNullOrEmpty(s.Category) ? "" : $" ({s.Category})")</option>
+                        }
+                    </select>
+                    <button type="submit" class="btn btn-primary btn-compact">Add skill</button>
+                </form>
+            </div>
+        </div>
+    </section>
+}

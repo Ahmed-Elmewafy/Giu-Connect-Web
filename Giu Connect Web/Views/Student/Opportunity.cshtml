@@ -1,0 +1,83 @@
+@{
+    ViewData["Title"] = "Opportunity Details";
+    var details = ViewBag.Details as DataTable;
+    var error = ViewBag.Error as string;
+    var oppId = (int)ViewBag.OppId;
+    var alreadyApplied = ViewBag.AlreadyApplied as bool? ?? false;
+    var row = details != null && details.Rows.Count > 0 ? details.Rows[0] : null;
+    string Show(string column) => row == null || !details!.Columns.Contains(column) || row[column] == DBNull.Value
+        ? "-"
+        : row[column] is DateTime d ? d.ToString("dd MMM yyyy") : row[column].ToString()!;
+}
+
+<div class="page-heading">
+    <a asp-action="Opportunities" class="back-link">&larr; Back to opportunities</a>
+    <h1>@(row != null ? Show("Title") : "Opportunity Details")</h1>
+</div>
+
+@if (error != null)
+{
+    <div class="alert alert-danger">@error</div>
+}
+else if (row != null)
+{
+    <section class="card admin-detail" aria-labelledby="overview-heading">
+        <div class="card-header" id="overview-heading">
+            @Show("type")
+            <span class="badge bg-info ms-2">@Show("Location Mode")</span>
+        </div>
+        <div class="card-body">
+            <div class="detail-group">
+                <h3>Overview</h3>
+                <p class="mb-3">@Show("Description")</p>
+                <dl class="detail-list">
+                    <div><dt>Applications open</dt><dd>@Show("Application Open Date")</dd></div>
+                    <div><dt>Applications close</dt><dd>@Show("Application Close Date")</dd></div>
+                    <div><dt>Capacity</dt><dd>@Show("Capacity")</dd></div>
+                </dl>
+            </div>
+            <div class="detail-group">
+                <h3>@Show("type") details</h3>
+                <dl class="detail-list">
+                    @foreach (var part in Show("Subtype Details").Split('|', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        var pieces = part.Split(':', 2, StringSplitOptions.TrimEntries);
+                        <div><dt>@pieces[0]</dt><dd>@(pieces.Length > 1 ? pieces[1] : "-")</dd></div>
+                    }
+                </dl>
+            </div>
+            <div class="detail-group">
+                <h3>Requirements</h3>
+                <dl class="detail-list">
+                    <div><dt>Eligible programs</dt><dd>@Show("Related Programs")</dd></div>
+                    <div><dt>Required courses</dt><dd>@Show("Required Courses")</dd></div>
+                    <div><dt>Required skills</dt><dd>@Show("Required Skills")</dd></div>
+                    <div><dt>Language requirements</dt><dd>@Show("Language Requirements")</dd></div>
+                    <div><dt>Related fields</dt><dd>@Show("Related Fields")</dd></div>
+                </dl>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel" aria-labelledby="apply-heading">
+        <h2 id="apply-heading">Apply</h2>
+        @if (alreadyApplied)
+        {
+            <p class="mb-0">You have already applied to this opportunity. <a asp-action="Applications">See your applications</a>.</p>
+        }
+        else
+        {
+            <div class="action-buttons">
+                <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#action-apply" aria-expanded="false" aria-controls="action-apply">Apply to this opportunity</button>
+            </div>
+            <div class="collapse action-panel" id="action-apply">
+                <form asp-action="Apply" method="post">
+                    <input type="hidden" name="oppId" value="@oppId" />
+                    <label class="form-label" for="info">Motivation (optional)</label>
+                    <textarea name="info" id="info" class="form-control mb-3" rows="4" maxlength="500" placeholder="Tell the coordinators why you are a good fit"></textarea>
+                    <button type="submit" class="btn btn-primary btn-compact">Submit application</button>
+                </form>
+            </div>
+        }
+    </section>
+}

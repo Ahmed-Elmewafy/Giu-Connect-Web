@@ -1,0 +1,33 @@
+@{
+    ViewData["Title"] = "Expiring Agreements";
+    var days = ViewBag.Days as int?;
+}
+
+<div class="page-heading">
+    <a asp-action="Agreements" class="back-link">&larr; Back to agreements</a>
+    <h1>Expiring Agreements</h1>
+</div>
+
+<div id="expiring-app" data-ajax-region>
+    <section class="panel" aria-labelledby="days-heading">
+        <h2 id="days-heading">Active agreements ending soon</h2>
+        <form asp-action="Expiring" method="get" data-ajax class="search-form">
+            <label class="form-label" for="days">Ending within (days)</label>
+            <div class="input-group search-group">
+                <input type="number" min="0" name="days" id="days" class="form-control" value="@(days ?? 30)" required />
+                <button type="submit" class="btn btn-primary btn-compact">Show</button>
+            </div>
+        </form>
+    </section>
+
+    @if (days.HasValue)
+    {
+        <partial name="_ResultTable" model="@(new ResultTable
+        {
+            Table = ViewBag.Agreements as DataTable,
+            Error = ViewBag.Error as string,
+            Label = "Expiring agreements",
+            EmptyMessage = $"No active agreement ends within the next {days} days."
+        })" />
+    }
+</div>
