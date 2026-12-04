@@ -1,0 +1,66 @@
+// Manage Users: load role selection, search, "show all" and admin actions without a full page reload.
+// Links and forms marked with data-ajax are fetched in the background, and only the #users-app
+// section and the status messages are swapped with the server's response.
+(function () {
+    const app = document.getElementById("users-app");
+    const alerts = document.getElementById("page-alerts");
+    if (!app) return;
+
+    async function load(url, options, pushHistory) {
+        app.setAttribute("aria-busy", "true");
+        app.classList.add("is-loading");
+        try {
+            const response = await fetch(url, Object.assign({ headers: { "X-Requested-With": "fetch" } }, options));
+            const html = await response.text();
+            const doc = new DOMParser().parseFromString(html, "text/html");
+            const nextApp = doc.getElementById("users-app");
+            if (!response.ok || !nextApp) {
+                // Session expired or unexpected page (e.g. redirected to login): fall back to normal navigation.
+                window.location.href = response.url || url;
+                return;
+            }
+            app.innerHTML = nextApp.innerHTML;
+            const nextAlerts = doc.getElementById("page-alerts");
+            if (alerts) alerts.innerHTML = nextAlerts ? nextAlerts.innerHTML : "";
+            if (pushHistory && response.url) {
+                history.pushState({ usersApp: true }, "", response.url);
+            }
+            if (alerts && alerts.children.length > 0) {
+                alerts.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }
+        } catch (err) {
+            if (alerts) {
+                alerts.innerHTML = '<div class="alert alert-danger">Could not reach the server. Check your connection and try again.</div>';
+            }
+        } finally {
+            app.removeAttribute("aria-busy");
+            app.classList.remove("is-loading");
+        }
+    }
+
+    app.addEventListener("click", function (e) {
+        const link = e.target.closest("a[data-ajax]");
+        if (!link || e.ctrlKey || e.metaKey || e.shiftKey) return;
+        e.preventDefault();
+        load(link.href, { method: "GET" }, true);
+    });
+
+    app.addEventListener("submit", function (e) {
+        const form = e.target.closest("form[data-ajax]");
+        if (!form) return;
+        e.preventDefault();
+        const method = (form.getAttribute("method") || "get").toUpperCase();
+        const data = new FormData(form);
+        if (method === "GET") {
+            const url = new URL(form.action, window.location.href);
+            url.search = new URLSearchParams(data).toString();
+            load(url.toString(), { method: "GET" }, true);
+        } else {
+            load(form.action, { method: "POST", body: data }, true);
+        }
+    });
+
+    window.addEventListener("popstate", function () {
+        load(window.location.href, { method: "GET" }, false);
+    });
+})();

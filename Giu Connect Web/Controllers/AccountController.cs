@@ -62,7 +62,6 @@ namespace Giu_Connect_Web.Controllers
             HttpContext.Session.SetString("ProfilePic", person.ProfilePicture ?? "");
             HttpContext.Session.SetString("Roles", string.Join(",", roles));
 
-            TempData["Success"] = $"Welcome back, {person.FullName}!";
             return RedirectToAction("Index", "Home");
         }
 

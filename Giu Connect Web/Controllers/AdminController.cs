@@ -51,20 +51,90 @@ namespace Giu_Connect_Web.Controllers
             return dt;
         }
 
-        // Runs a Milestone 2 stored procedure and reports the database error to the user if it fails.
-        private async Task<bool> ExecuteProcedureAsync(string failurePrefix, string sql, params object[] parameters)
+        // Calls a Milestone 2 stored procedure by name. The parameter list is read from the database
+        // (DeriveParameters), so values are bound to the procedure's real parameters by name, OUTPUT
+        // parameters are supplied, and any confirmation message (PRINT, SELECT or OUTPUT) is returned.
+        // On failure the database error is shown to the user instead of crashing the page.
+        private async Task<(bool ok, string? message)> CallProcedureAsync(string procedure, string failurePrefix,
+            params (string name, object? value)[] values)
         {
+            static string Norm(string n) => n.TrimStart('@').Replace("_", "").ToLowerInvariant();
+
             try
             {
-                await _context.Database.ExecuteSqlRawAsync(sql, parameters);
-                return true;
+                var conn = (SqlConnection)_context.Database.GetDbConnection();
+                if (conn.State != ConnectionState.Open) await conn.OpenAsync();
+
+                var messages = new List<string>();
+                SqlInfoMessageEventHandler onInfo = (_, e) => messages.Add(e.Message);
+                conn.InfoMessage += onInfo;
+                try
+                {
+                    using var cmd = new SqlCommand(procedure, conn) { CommandType = CommandType.StoredProcedure };
+                    SqlCommandBuilder.DeriveParameters(cmd);
+
+                    var inputs = cmd.Parameters.Cast<SqlParameter>()
+                        .Where(p => p.Direction == ParameterDirection.Input || p.Direction == ParameterDirection.InputOutput)
+                        .ToList();
+                    bool allNamesMatch = values.All(v => inputs.Any(p => Norm(p.ParameterName) == Norm(v.name)));
+
+                    for (int i = 0; i < inputs.Count; i++)
+                    {
+                        object? value = null;
+                        if (allNamesMatch)
+                            value = values.FirstOrDefault(v => Norm(v.name) == Norm(inputs[i].ParameterName)).value;
+                        else if (i < values.Length)
+                            value = values[i].value;
+                        inputs[i].Value = value ?? DBNull.Value;
+                    }
+
+                    using (var reader = await cmd.ExecuteReaderAsync())
+                    {
+                        do
+                        {
+                            while (await reader.ReadAsync())
+                            {
+                                if (reader.FieldCount > 0 && !reader.IsDBNull(0))
+                                    messages.Add(reader.GetValue(0)?.ToString() ?? "");
+                            }
+                        } while (await reader.NextResultAsync());
+                    }
+
+                    foreach (SqlParameter p in cmd.Parameters)
+                    {
+                        if ((p.Direction == ParameterDirection.Output || p.Direction == ParameterDirection.InputOutput) && p.Value != DBNull.Value)
+                            messages.Add($"{p.ParameterName.TrimStart('@').Replace('_', ' ')}: {p.Value}");
+                    }
+                }
+                finally
+                {
+                    conn.InfoMessage -= onInfo;
+                }
+
+                var text = string.Join(" ", messages.Where(m => !string.IsNullOrWhiteSpace(m)));
+                // Procedures that report problems with PRINT/SELECT instead of RAISERROR
+                if (text.Contains("error", StringComparison.OrdinalIgnoreCase) ||
+                    text.Contains("fail", StringComparison.OrdinalIgnoreCase) ||
+                    text.Contains("not exist", StringComparison.OrdinalIgnoreCase) ||
+                    text.Contains("invalid", StringComparison.OrdinalIgnoreCase))
+                {
+                    TempData["Error"] = $"{failurePrefix}: {text}";
+                    return (false, text);
+                }
+                return (true, string.IsNullOrWhiteSpace(text) ? null : text);
             }
-            catch (SqlException ex)
+            catch (Exception ex)
             {
-                TempData["Error"] = $"{failurePrefix}: {ex.Message} Please check the entered values and try again.";
-                return false;
+                var sqlError = ex as SqlException ?? ex.InnerException as SqlException;
+                var reason = sqlError?.Message ?? ex.Message;
+                TempData["Error"] = $"{failurePrefix}: {reason} Please check the entered values and try again.";
+                return (false, reason);
             }
         }
+
+        // Shows the procedure's own confirmation (its PRINT message) when it has one.
+        private void Succeed(string fallback, string? procedureMessage) =>
+            TempData["Success"] = string.IsNullOrWhiteSpace(procedureMessage) ? fallback : procedureMessage;
 
         // 1. Manage users: stats per role (GetUserStatsByRole), choose role, search by ID or show all (Requirement d & e)
         public async Task<IActionResult> Users(string? role, int? searchId, bool showAll = false)
@@ -72,8 +142,22 @@ namespace Giu_Connect_Web.Controllers
             if (!IsAdmin()) return RedirectToAction("Login", "Account");
 
             // Milestone 2 function: GetUserStatsByRole() -> role, number of persons, number of active accounts
-            var statsTable = await QueryAsync("SELECT * FROM dbo.GetUserStatsByRole()");
-            ViewBag.Stats = statsTable;
+            try
+            {
+                var statsTable = await QueryAsync("SELECT * FROM dbo.GetUserStatsByRole()");
+                // Persons without a portal role ("general person") are not shown on this page
+                foreach (var row in statsTable.Rows.Cast<DataRow>()
+                             .Where(r => (r[0]?.ToString() ?? "").Contains("general", StringComparison.OrdinalIgnoreCase))
+                             .ToList())
+                {
+                    statsTable.Rows.Remove(row);
+                }
+                ViewBag.Stats = statsTable;
+            }
+            catch (SqlException ex)
+            {
+                ViewBag.StatsError = $"Could not load user statistics: {ex.Message}";
+            }
 
             if (string.IsNullOrEmpty(role) || !UserRoles.ContainsKey(role))
             {
@@ -99,9 +183,39 @@ namespace Giu_Connect_Web.Controllers
                 {
                     ViewBag.SelectedPerson = person;
                     ViewBag.IsSelf = person.PersonId == currentAdminId;
-                    // Milestone 2 function: ViewPersonInfo(@person_id)
-                    ViewBag.PersonDetails = await QueryAsync("SELECT * FROM dbo.ViewPersonInfo(@id)",
-                        new SqlParameter("@id", searchId.Value));
+                    try
+                    {
+                        // Milestone 2 function: ViewPersonInfo(@person_id)
+                        var details = await QueryAsync("SELECT * FROM dbo.ViewPersonInfo(@id)",
+                            new SqlParameter("@id", searchId.Value));
+
+                        string[] knownRoles = { "Student", "GIU Academic", "Partner Professor", "Company Representative", "General Person" };
+                        var fnRole = details.Rows.Count > 0 && details.Columns.Contains("role")
+                            ? details.Rows[0]["role"]?.ToString() : null;
+                        if (fnRole == null || !knownRoles.Contains(fnRole))
+                        {
+                            // The function's columns are shifted (it was created with "select p.*" before
+                            // password/profile_picture were added). Never show its output in that state.
+                            ViewBag.SearchError = "The database function ViewPersonInfo returns its columns in the wrong order, so the details cannot be shown safely. " +
+                                                  "Correct ViewPersonInfo in the database, then search again.";
+                        }
+                        else
+                        {
+                            ViewBag.PersonDetails = details;
+                            var row = details.Rows[0];
+                            // Resolve IDs returned by the function to readable names
+                            if (details.Columns.Contains("program_id") && row["program_id"] is int programId)
+                                ViewBag.ProgramName = await _context.Programs.Where(x => x.ProgramId == programId).Select(x => x.Name).FirstOrDefaultAsync();
+                            if (details.Columns.Contains("dept_id") && row["dept_id"] is int deptId)
+                                ViewBag.DeptName = await _context.Departments.Where(x => x.DeptId == deptId).Select(x => x.Name).FirstOrDefaultAsync();
+                            if (details.Columns.Contains("pdept_id") && row["pdept_id"] is int pdeptId)
+                                ViewBag.PdeptName = await _context.PartnerDepartments.Where(x => x.PdeptId == pdeptId).Select(x => x.Name).FirstOrDefaultAsync();
+                        }
+                    }
+                    catch (SqlException ex)
+                    {
+                        ViewBag.SearchError = $"Could not load the person's details: {ex.Message}";
+                    }
                 }
             }
 
@@ -129,10 +243,10 @@ namespace Giu_Connect_Web.Controllers
             }
 
             // Milestone 2 procedure: UpdateAccountStatus
-            if (await ExecuteProcedureAsync("Status update failed",
-                    "EXEC UpdateAccountStatus @p0, @p1", personId, accountStatus))
+            if (await CallProcedureAsync("UpdateAccountStatus", "Status update failed",
+                    ("person_id", personId), ("account_status", accountStatus)) is (true, var procMessage))
             {
-                TempData["Success"] = $"Account status updated to '{accountStatus}'.";
+                Succeed($"Account status updated to '{accountStatus}'.", procMessage);
             }
             return RedirectToAction("Users", new { role, searchId = personId });
         }
@@ -151,10 +265,10 @@ namespace Giu_Connect_Web.Controllers
             {
                 TempData["Error"] = "Contact update failed: Another person already uses this email or phone. Use unique values.";
             }
-            else if (await ExecuteProcedureAsync("Contact update failed",
-                         "EXEC UpdatePersonContact @p0, @p1, @p2", personId, email, phone))
+            else if (await CallProcedureAsync("UpdatePersonContact", "Contact update failed",
+                    ("person_id", personId), ("email", email), ("phone", phone)) is (true, var procMessage))
             {
-                TempData["Success"] = "Contact details updated successfully.";
+                Succeed("Contact details updated successfully.", procMessage);
             }
             return RedirectToAction("Users", new { role, searchId = personId });
         }
@@ -169,10 +283,10 @@ namespace Giu_Connect_Web.Controllers
             {
                 TempData["Error"] = "This person is already registered as a topic provider.";
             }
-            else if (await ExecuteProcedureAsync("Topic provider registration failed",
-                         "EXEC RegisterTopicProvider @p0", personId))
+            else if (await CallProcedureAsync("RegisterTopicProvider", "Topic provider registration failed",
+                    ("person_id", personId)) is (true, var procMessage))
             {
-                TempData["Success"] = "Person can now submit thesis topics.";
+                Succeed("Person can now submit thesis topics.", procMessage);
             }
             return RedirectToAction("Users", new { role, searchId = personId });
         }
@@ -191,10 +305,10 @@ namespace Giu_Connect_Web.Controllers
             {
                 TempData["Error"] = "This person is already registered as an interviewer.";
             }
-            else if (await ExecuteProcedureAsync("Interviewer registration failed",
-                         "EXEC RegisterInterviewer @p0, @p1", personId, interviewerRole))
+            else if (await CallProcedureAsync("RegisterInterviewer", "Interviewer registration failed",
+                    ("person_id", personId), ("role", interviewerRole)) is (true, var procMessage))
             {
-                TempData["Success"] = "Person registered as an interviewer.";
+                Succeed("Person registered as an interviewer.", procMessage);
             }
             return RedirectToAction("Users", new { role, searchId = personId });
         }
@@ -205,9 +319,16 @@ namespace Giu_Connect_Web.Controllers
         {
             if (!IsAdmin()) return RedirectToAction("Login", "Account");
 
-            ViewBag.Programs = await _context.Programs.OrderBy(p => p.Name).ToListAsync();
-            ViewBag.Departments = await _context.Departments.OrderBy(d => d.Name).ToListAsync();
-            ViewBag.PartnerDepartments = await _context.PartnerDepartments.OrderBy(d => d.Name).ToListAsync();
+            try
+            {
+                ViewBag.Programs = await _context.Programs.OrderBy(p => p.Name).ToListAsync();
+                ViewBag.Departments = await _context.Departments.OrderBy(d => d.Name).ToListAsync();
+                ViewBag.PartnerDepartments = await _context.PartnerDepartments.OrderBy(d => d.Name).ToListAsync();
+            }
+            catch (Exception ex)
+            {
+                TempData["Error"] = $"Could not load programs and departments: {(ex.InnerException ?? ex).Message}";
+            }
             return View();
         }
 
@@ -228,11 +349,10 @@ namespace Giu_Connect_Web.Controllers
                 return RedirectToAction("CreateUser");
             }
 
-            if (await ExecuteProcedureAsync("Failed to add student",
-                    "EXEC AddStudent @p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8",
-                    fullName, email, phone, studentNo, currentSemester, gpa, languageLevel, (object?)cv ?? DBNull.Value, programId))
+            if (await CallProcedureAsync("AddStudent", "Failed to add student",
+                    ("full_name", fullName), ("email", email), ("phone", phone), ("student_no", studentNo), ("current_semester", currentSemester), ("gpa", gpa), ("language_level", languageLevel), ("cv", cv), ("program_id", programId)) is (true, var procMessage))
             {
-                TempData["Success"] = "Student added successfully!";
+                Succeed("Student added successfully!", procMessage);
             }
             return RedirectToAction("CreateUser");
         }
@@ -248,11 +368,10 @@ namespace Giu_Connect_Web.Controllers
                 return RedirectToAction("CreateUser");
             }
 
-            if (await ExecuteProcedureAsync("Failed to add GIU Academic",
-                    "EXEC AddGIUAcademic @p0, @p1, @p2, @p3, @p4",
-                    fullName, email, phone, academicRank, deptId))
+            if (await CallProcedureAsync("AddGIUAcademic", "Failed to add GIU Academic",
+                    ("full_name", fullName), ("email", email), ("phone", phone), ("academic_rank", academicRank), ("dept_id", deptId)) is (true, var procMessage))
             {
-                TempData["Success"] = "GIU Academic added successfully!";
+                Succeed("GIU Academic added successfully!", procMessage);
             }
             return RedirectToAction("CreateUser");
         }
@@ -268,11 +387,10 @@ namespace Giu_Connect_Web.Controllers
                 return RedirectToAction("CreateUser");
             }
 
-            if (await ExecuteProcedureAsync("Failed to add Partner Professor",
-                    "EXEC AddPartnerProfessor @p0, @p1, @p2, @p3, @p4",
-                    fullName, email, phone, title, pdeptId))
+            if (await CallProcedureAsync("AddPartnerProfessor", "Failed to add Partner Professor",
+                    ("full_name", fullName), ("email", email), ("phone", phone), ("title", title), ("pdept_id", pdeptId)) is (true, var procMessage))
             {
-                TempData["Success"] = "Partner Professor added successfully!";
+                Succeed("Partner Professor added successfully!", procMessage);
             }
             return RedirectToAction("CreateUser");
         }
@@ -288,11 +406,10 @@ namespace Giu_Connect_Web.Controllers
                 return RedirectToAction("CreateUser");
             }
 
-            if (await ExecuteProcedureAsync("Failed to add Company Representative",
-                    "EXEC AddCompanyRep @p0, @p1, @p2, @p3, @p4, @p5, @p6",
-                    fullName, email, phone, companyName, sector, position, location))
+            if (await CallProcedureAsync("AddCompanyRep", "Failed to add Company Representative",
+                    ("full_name", fullName), ("email", email), ("phone", phone), ("company_name", companyName), ("sector", sector), ("position", position), ("location", location)) is (true, var procMessage))
             {
-                TempData["Success"] = "Company Representative added successfully!";
+                Succeed("Company Representative added successfully!", procMessage);
             }
             return RedirectToAction("CreateUser");
         }
@@ -328,11 +445,10 @@ namespace Giu_Connect_Web.Controllers
                 return RedirectToAction("AddProgram");
             }
 
-            if (await ExecuteProcedureAsync("Failed to add program",
-                    "EXEC AddProgram @p0, @p1, @p2, @p3, @p4",
-                    name, degreeLevel, totalCreditHours, (object?)description ?? DBNull.Value, deptId))
+            if (await CallProcedureAsync("AddProgram", "Failed to add program",
+                    ("name", name), ("degree_level", degreeLevel), ("total_credit_hours", totalCreditHours), ("description", description), ("dept_id", deptId)) is (true, var procMessage))
             {
-                TempData["Success"] = $"Program '{name}' added successfully!";
+                Succeed($"Program '{name}' added successfully!", procMessage);
             }
             return RedirectToAction("AddProgram");
         }
@@ -373,11 +489,10 @@ namespace Giu_Connect_Web.Controllers
                 return RedirectToAction("AddCourse");
             }
 
-            if (await ExecuteProcedureAsync("Failed to add course",
-                    "EXEC AddCourse @p0, @p1, @p2, @p3, @p4",
-                    code, title, creditHours, level, programId))
+            if (await CallProcedureAsync("AddCourse", "Failed to add course",
+                    ("code", code), ("title", title), ("credit_hours", creditHours), ("level", level), ("program_id", programId)) is (true, var procMessage))
             {
-                TempData["Success"] = $"Course '{code} - {title}' added successfully!";
+                Succeed($"Course '{code} - {title}' added successfully!", procMessage);
             }
             return RedirectToAction("AddCourse");
         }
@@ -402,11 +517,10 @@ namespace Giu_Connect_Web.Controllers
                 return RedirectToAction("AddPartnerUniversity");
             }
 
-            if (await ExecuteProcedureAsync("Failed to add partner university",
-                    "EXEC AddPartnerUniversity @p0, @p1, @p2, @p3, @p4, @p5",
-                    name, country, city, (object?)description ?? DBNull.Value, partnershipStatus, contactInfo))
+            if (await CallProcedureAsync("AddPartnerUniversity", "Failed to add partner university",
+                    ("name", name), ("country", country), ("city", city), ("description", description), ("partnership_status", partnershipStatus), ("contact_info", contactInfo)) is (true, var procMessage))
             {
-                TempData["Success"] = $"Partner university '{name}' added successfully!";
+                Succeed($"Partner university '{name}' added successfully!", procMessage);
             }
             return RedirectToAction("AddPartnerUniversity");
         }
@@ -441,11 +555,10 @@ namespace Giu_Connect_Web.Controllers
                 return Back();
             }
 
-            if (await ExecuteProcedureAsync("Failed to send notification",
-                    "EXEC SendNotification @p0, @p1, @p2, @p3",
-                    recipientId, message, category, urgency))
+            if (await CallProcedureAsync("SendNotification", "Failed to send notification",
+                    ("recipient_id", recipientId), ("message", message), ("category", category), ("urgency", urgency)) is (true, var procMessage))
             {
-                TempData["Success"] = $"Notification sent to person #{recipientId}.";
+                Succeed($"Notification sent to person #{recipientId}.", procMessage);
             }
             return Back();
         }
