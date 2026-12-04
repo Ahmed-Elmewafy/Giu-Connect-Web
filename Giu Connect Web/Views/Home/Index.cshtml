@@ -8,10 +8,13 @@
 
 @if (roles.Contains("SystemAdmin"))
 {
-    <section class="admin-welcome" aria-labelledby="home-heading">
-        <h1 id="home-heading">Welcome, @firstName</h1>
-        <p>You are signed in as a System Admin. Choose what you would like to do.</p>
-    </section>
+    <div class="welcome-row">
+        <section class="admin-welcome" aria-labelledby="home-heading">
+            <h1 id="home-heading">Welcome, @firstName</h1>
+            <p>You are signed in as a System Admin. Choose what you would like to do.</p>
+        </section>
+        <partial name="_InboxPanel" />
+    </div>
 
     <h2 class="section-title">People &amp; Accounts</h2>
     <div class="function-grid">
@@ -51,10 +54,13 @@
 }
 else
 {
-    <section class="admin-welcome" aria-labelledby="home-heading">
-        <h1 id="home-heading">Welcome, @firstName</h1>
-        <p>Choose what you would like to do.</p>
-    </section>
+    <div class="welcome-row">
+        <section class="admin-welcome" aria-labelledby="home-heading">
+            <h1 id="home-heading">Welcome, @firstName</h1>
+            <p>Choose what you would like to do.</p>
+        </section>
+        <partial name="_InboxPanel" />
+    </div>
 
     @if (roles.Contains("Student"))
     {

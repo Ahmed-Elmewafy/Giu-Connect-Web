@@ -9,6 +9,13 @@
     var row = profile != null && profile.Rows.Count > 0 ? profile.Rows[0] : null;
     string Show(string column) => row == null || !profile!.Columns.Contains(column) || row[column] == DBNull.Value
         ? "-" : row[column] is decimal d ? d.ToString("0.00") : row[column].ToString()!;
+
+    // One label and its value on a single line; long values are cut short, and the full text shows on hover.
+    void Item(string label, string column)
+    {
+        var value = Show(column);
+        <div><dt>@label</dt><dd title="@value">@value</dd></div>
+    }
 }
 
 <div class="page-heading">
@@ -30,21 +37,22 @@ else
         <div class="card-body">
             <div class="detail-group">
                 <h3>Contact</h3>
-                <dl class="detail-list">
-                    <div><dt>Email</dt><dd>@Show("Email")</dd></div>
-                    <div><dt>Phone</dt><dd>@Show("Phone Number")</dd></div>
+                <dl class="detail-list detail-list-inline">
+                    @{ Item("Email", "Email"); Item("Phone", "Phone Number"); }
                 </dl>
             </div>
             <div class="detail-group">
                 <h3>Studies</h3>
-                <dl class="detail-list">
-                    <div><dt>Program</dt><dd>@Show("Program Name")</dd></div>
-                    <div><dt>Department</dt><dd>@Show("Department Name")</dd></div>
-                    <div><dt>Faculty</dt><dd>@Show("Faculty Name")</dd></div>
-                    <div><dt>Current semester</dt><dd>@Show("Current Semester")</dd></div>
-                    <div><dt>GPA</dt><dd>@Show("GPA")</dd></div>
-                    <div><dt>Language level</dt><dd>@Show("Language Level")</dd></div>
-                    <div><dt>CV</dt><dd>@Show("CV")</dd></div>
+                <dl class="detail-list detail-list-inline">
+                    @{
+                        Item("Program", "Program Name");
+                        Item("Department", "Department Name");
+                        Item("Faculty", "Faculty Name");
+                        Item("Current semester", "Current Semester");
+                        Item("GPA", "GPA");
+                        Item("Language level", "Language Level");
+                        Item("CV", "CV");
+                    }
                 </dl>
             </div>
         </div>
