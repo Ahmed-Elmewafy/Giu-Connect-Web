@@ -6,13 +6,16 @@
     var details = ViewBag.PersonDetails as DataTable;
 }
 
-<h2>Manage Users & View Complete Info</h2>
+<div class="page-heading">
+    <p class="eyebrow">Administration</p>
+    <h1>Manage Users</h1>
+</div>
 
 @if (details != null && details.Rows.Count > 0)
 {
     var row = details.Rows[0];
-    <div class="card border-primary mb-4">
-        <div class="card-header bg-primary text-white">
+    <section class="card admin-detail" aria-label="Selected user details">
+        <div class="card-header">
             Complete Information: @row["full_name"] (@row["role"])
         </div>
         <div class="card-body">
@@ -28,43 +31,47 @@
                 }
             </div>
         </div>
-    </div>
+    </section>
 }
 
-<table class="table table-bordered table-striped">
-    <thead>
-        <tr>
-            <th>ID</th>
-            <th>Full Name</th>
-            <th>Email</th>
-            <th>Status</th>
-            <th>Details</th>
-            <th>Change Status</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var u in users)
-        {
+<div class="admin-table-wrap" role="region" aria-label="Users table" tabindex="0">
+    <table class="table table-bordered">
+        <thead>
             <tr>
-                <td>@u.PersonId</td>
-                <td>@u.FullName</td>
-                <td>@u.Email</td>
-                <td><span class="badge bg-info text-dark">@u.AccountStatus</span></td>
-                <td>
-                    <a asp-action="Users" asp-route-selectedPersonId="@u.PersonId" class="btn btn-sm btn-outline-primary">View Full Info</a>
-                </td>
-                <td>
-                    <form asp-action="UpdateStatus" method="post" class="d-flex gap-1">
-                        <input type="hidden" name="personId" value="@u.PersonId" />
-                        <select name="accountStatus" class="form-select form-select-sm" style="width: 140px;">
-                            <option value="Active" selected="@(u.AccountStatus == "Active")">Active</option>
-                            <option value="Not Active" selected="@(u.AccountStatus == "Not Active")">Not Active</option>
-                            <option value="Suspended" selected="@(u.AccountStatus == "Suspended")">Suspended</option>
-                        </select>
-                        <button type="submit" class="btn btn-sm btn-warning">Update</button>
-                    </form>
-                </td>
+                <th scope="col">ID</th>
+                <th scope="col">Full Name</th>
+                <th scope="col">Email</th>
+                <th scope="col">Status</th>
+                <th scope="col">Details</th>
+                <th scope="col">Change Status</th>
             </tr>
-        }
-    </tbody>
-</table>
+        </thead>
+        <tbody>
+            @foreach (var u in users)
+            {
+                <tr>
+                    <td>@u.PersonId</td>
+                    <td>@u.FullName</td>
+                    <td>@u.Email</td>
+                    <td>
+                        <span class="badge @(u.AccountStatus == "Active" ? "bg-success" : u.AccountStatus == "Suspended" ? "bg-danger" : "bg-secondary")">@u.AccountStatus</span>
+                    </td>
+                    <td>
+                        <a asp-action="Users" asp-route-selectedPersonId="@u.PersonId" class="btn btn-sm btn-outline-primary">View Full Info</a>
+                    </td>
+                    <td>
+                        <form asp-action="UpdateStatus" method="post" class="d-flex gap-1">
+                            <input type="hidden" name="personId" value="@u.PersonId" />
+                            <select name="accountStatus" class="form-select form-select-sm" style="width: 140px;" aria-label="Account status for @u.FullName">
+                                <option value="Active" selected="@(u.AccountStatus == "Active")">Active</option>
+                                <option value="Not Active" selected="@(u.AccountStatus == "Not Active")">Not Active</option>
+                                <option value="Suspended" selected="@(u.AccountStatus == "Suspended")">Suspended</option>
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-warning">Update</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

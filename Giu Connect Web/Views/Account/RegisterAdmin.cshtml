@@ -2,34 +2,30 @@
     ViewData["Title"] = "Register System Admin";
 }
 
-<div class="row justify-content-center mt-4">
-    <div class="col-md-6">
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <h3 class="card-title mb-3">Register System Admin</h3>
-                <form asp-action="RegisterAdmin" method="post">
-                    <div class="mb-3">
-                        <label class="form-label">Full Name</label>
-                        <input type="text" name="fullName" class="form-control" required />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Email</label>
-                        <input type="email" name="email" class="form-control" required />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Phone</label>
-                        <input type="text" name="phone" class="form-control" required />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Password</label>
-                        <input type="password" name="password" class="form-control" required />
-                    </div>
-                    <button type="submit" class="btn btn-success w-100">Create Admin Account</button>
-                </form>
-                <div class="mt-3 text-center">
-                    <a asp-action="Login">Already have an account? Log in</a>
-                </div>
-            </div>
+<section class="auth-shell" aria-labelledby="register-heading">
+    <p class="eyebrow">Account access</p>
+    <h1 class="card-title" id="register-heading">Register System Admin</h1>
+    <p class="auth-intro">Create a new administrator account for GIU Germany Connect.</p>
+    <form asp-action="RegisterAdmin" method="post">
+        <div class="mb-3">
+            <label class="form-label" for="register-name">Full Name</label>
+            <input type="text" name="fullName" id="register-name" class="form-control" autocomplete="name" required />
         </div>
+        <div class="mb-3">
+            <label class="form-label" for="register-email">Email</label>
+            <input type="email" name="email" id="register-email" class="form-control" autocomplete="email" required />
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="register-phone">Phone</label>
+            <input type="text" name="phone" id="register-phone" class="form-control" autocomplete="tel" required />
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="register-password">Password</label>
+            <input type="password" name="password" id="register-password" class="form-control" autocomplete="new-password" required />
+        </div>
+        <button type="submit" class="btn btn-success w-100">Create Admin Account</button>
+    </form>
+    <div class="auth-links">
+        <a asp-action="Login">Already have an account? Log in</a>
     </div>
-</div>
+</section>
