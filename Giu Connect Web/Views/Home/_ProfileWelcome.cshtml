@@ -40,8 +40,6 @@
 
     <dl class="detail-list detail-list-inline">
         @{
-            Item("Email", person.Email);
-            Item("Roles", string.Join(", ", roles.Select(r => roleNames.GetValueOrDefault(r, r))));
             if (isStudent && row != null)
             {
                 Item("Program", Show("Program Name"));
@@ -49,10 +47,15 @@
                 Item("Semester", Show("Current Semester"));
                 Item("GPA", Show("GPA"));
             }
-            if (company != null)
+            else
             {
-                Item("Company", company.CompanyName);
-                Item("Position", company.Position);
+                Item("Email", person.Email);
+                Item("Roles", string.Join(", ", roles.Select(r => roleNames.GetValueOrDefault(r, r))));
+                if (company != null)
+                {
+                    Item("Company", company.CompanyName);
+                    Item("Position", company.Position);
+                }
             }
         }
     </dl>

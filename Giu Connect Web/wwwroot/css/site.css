@@ -556,7 +556,7 @@ h3 {
 
 .welcome-row .admin-welcome {
     margin-bottom: 0;
-    padding: 1rem 1.35rem;
+    padding: 1.1rem 1.5rem;
 }
 
 .welcome-row .admin-welcome h1 {
@@ -632,7 +632,7 @@ h3 {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: .6rem;
+    gap: .75rem;
 }
 
 .profile-summary-head {
@@ -640,7 +640,7 @@ h3 {
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: .5rem 1rem;
+    gap: .5rem 1.25rem;
 }
 
 .profile-summary-head .btn {
@@ -649,7 +649,7 @@ h3 {
 }
 
 .profile-welcome .profile-fullname {
-    margin: 0;
+    margin: .15rem 0 0;
     color: var(--giu-muted);
     font-size: .95rem;
     font-weight: 700;
@@ -658,12 +658,20 @@ h3 {
 .profile-welcome .detail-list-inline {
     display: flex;
     flex-wrap: wrap;
-    gap: .25rem 1.35rem;
+    gap: .4rem 2rem;
+    padding-top: .6rem;
+    border-top: 1px solid var(--giu-line);
 }
 
 .profile-welcome .detail-list-inline > div {
     flex: 0 0 auto;
+    gap: .45rem;
     white-space: nowrap;
+}
+
+.profile-welcome .detail-list-inline dt {
+    font-weight: 700;
+    letter-spacing: .04em;
 }
 
 @media (max-width: 575.98px) {
