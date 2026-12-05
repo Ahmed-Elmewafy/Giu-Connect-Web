@@ -23,43 +23,51 @@ namespace Giu_Connect_Web.Controllers
         [HttpPost]
         public async Task<IActionResult> Login(string email, string password)
         {
-            var person = await _context.People
-                .FirstOrDefaultAsync(p => p.Email == email && p.Password == password);
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+            {
+                TempData["Error"] = "Login failed: Please enter your email and password.";
+                return View();
+            }
 
-            if (person == null)
+            var dt = new DataTable();
+            var conn = (SqlConnection)_context.Database.GetDbConnection();
+            if (conn.State != ConnectionState.Open) await conn.OpenAsync();
+            using (var cmd = new SqlCommand("AuthenticateUser", conn) { CommandType = CommandType.StoredProcedure })
+            {
+                cmd.Parameters.AddWithValue("@email", email.Trim());
+                cmd.Parameters.AddWithValue("@password", password);
+                using var reader = await cmd.ExecuteReaderAsync();
+                dt.Load(reader);
+            }
+
+            if (dt.Rows.Count == 0)
             {
                 TempData["Error"] = "Login failed: Invalid email or password. Please check your credentials and try again.";
                 return View();
             }
 
-            if (person.AccountStatus != "Active")
+            var row = dt.Rows[0];
+            var accountStatus = row["account_status"]?.ToString() ?? "";
+            if (accountStatus != "Active")
             {
-                TempData["Error"] = $"Login blocked: Your account status is '{person.AccountStatus}'. Contact a System Admin to activate it.";
+                TempData["Error"] = $"Login blocked: Your account status is '{accountStatus}'. Contact a System Admin to activate it.";
                 return View();
             }
 
-            // Detect all roles for this person
             var roles = new List<string>();
-            bool isStudent = await _context.Students.AnyAsync(s => s.PersonId == person.PersonId);
-            bool isAcademic = await _context.GiuAcademics.AnyAsync(g => g.PersonId == person.PersonId);
-            bool isPartnerProf = await _context.PartnerProfessors.AnyAsync(pp => pp.PersonId == person.PersonId);
-            bool isCompanyRep = await _context.CompanyReps.AnyAsync(cr => cr.PersonId == person.PersonId);
-            bool isTopicProvider = await _context.TopicProviders.AnyAsync(tp => tp.PersonId == person.PersonId);
-            bool isInterviewer = await _context.Interviewers.AnyAsync(i => i.PersonId == person.PersonId);
-
-            if (isStudent) roles.Add("Student");
-            if (isAcademic) roles.Add("GIUAcademic");
-            if (isPartnerProf) roles.Add("PartnerProfessor");
-            if (isCompanyRep) roles.Add("CompanyRep");
-            if (isTopicProvider) roles.Add("TopicProvider");
-            if (isInterviewer) roles.Add("Interviewer");
-            if (!isStudent && !isAcademic && !isPartnerProf && !isCompanyRep)
-                roles.Add("SystemAdmin");
+            bool HasFlag(string col) => row[col] != DBNull.Value && Convert.ToInt32(row[col]) == 1;
+            if (HasFlag("IsStudent")) roles.Add("Student");
+            if (HasFlag("IsGIUAcademic")) roles.Add("GIUAcademic");
+            if (HasFlag("IsPartnerProfessor")) roles.Add("PartnerProfessor");
+            if (HasFlag("IsCompanyRep")) roles.Add("CompanyRep");
+            if (HasFlag("IsTopicProvider")) roles.Add("TopicProvider");
+            if (HasFlag("IsInterviewer")) roles.Add("Interviewer");
+            if (HasFlag("IsSystemAdmin")) roles.Add("SystemAdmin");
 
             // Save user info in Session
-            HttpContext.Session.SetInt32("PersonId", person.PersonId);
-            HttpContext.Session.SetString("FullName", person.FullName);
-            HttpContext.Session.SetString("ProfilePic", person.ProfilePicture ?? "");
+            HttpContext.Session.SetInt32("PersonId", Convert.ToInt32(row["person_id"]));
+            HttpContext.Session.SetString("FullName", row["full_name"]?.ToString() ?? "");
+            HttpContext.Session.SetString("ProfilePic", row["profile_picture"] == DBNull.Value ? "" : row["profile_picture"].ToString()!);
             HttpContext.Session.SetString("Roles", string.Join(",", roles));
 
             return RedirectToAction("Index", "Home");
@@ -120,24 +128,16 @@ namespace Giu_Connect_Web.Controllers
                 return View();
             }
 
-            var person = await _context.People.FirstOrDefaultAsync(p => p.Email == email && p.Phone == phone);
-            if (person == null)
+            var (ok, message) = await CallProcedureAsync("SetPersonPassword", "Password setup failed",
+                ("email", email.Trim()), ("phone", phone.Trim()), ("new_password", newPassword));
+            if (!ok)
             {
-                TempData["Error"] = "Verification failed: No account matches that email and phone number. Check your details or contact a System Admin.";
+                if (message != null && message.Contains("already", StringComparison.OrdinalIgnoreCase))
+                    return RedirectToAction("Login");
                 return View();
             }
 
-            // Only allow setting password if they haven't set a custom password yet (still on default '123456' or empty)
-            if (!string.IsNullOrEmpty(person.Password) && person.Password != "123456")
-            {
-                TempData["Error"] = "This account already has a password set. Please log in normally.";
-                return RedirectToAction("Login");
-            }
-
-            person.Password = newPassword;
-            await _context.SaveChangesAsync();
-
-            TempData["Success"] = "Password created successfully! You can now log in with your new password.";
+            Succeed("Password created successfully! You can now log in with your new password.", message);
             return RedirectToAction("Login");
         }
         // GET: /Account/Profile
@@ -204,15 +204,25 @@ namespace Giu_Connect_Web.Controllers
                 return RedirectToAction("Profile");
             }
 
-            var person = await _context.People.FindAsync(personId.Value);
+            var person = await _context.People.AsNoTracking().FirstOrDefaultAsync(p => p.PersonId == personId.Value);
             if (person == null) return RedirectToAction("Logout");
 
             string folder = Path.Combine(_env.WebRootPath, "uploads");
             Directory.CreateDirectory(folder);
             string fileName = $"user_{personId}_{Guid.NewGuid():N}{extension}";
-            using (var stream = new FileStream(Path.Combine(folder, fileName), FileMode.Create))
+            string newPath = Path.Combine(folder, fileName);
+            using (var stream = new FileStream(newPath, FileMode.Create))
             {
                 await picture.CopyToAsync(stream);
+            }
+
+            string url = "/uploads/" + fileName;
+            var (ok, message) = await CallProcedureAsync("UpdateProfilePicture", "Upload failed",
+                ("person_id", personId.Value), ("profile_picture", url));
+            if (!ok)
+            {
+                if (System.IO.File.Exists(newPath)) System.IO.File.Delete(newPath);
+                return RedirectToAction("Profile");
             }
 
             // Remove the previous picture file so old uploads do not pile up
@@ -223,12 +233,8 @@ namespace Giu_Connect_Web.Controllers
                 if (System.IO.File.Exists(oldPath)) System.IO.File.Delete(oldPath);
             }
 
-            string url = "/uploads/" + fileName;
-            person.ProfilePicture = url;
-            await _context.SaveChangesAsync();
             HttpContext.Session.SetString("ProfilePic", url);
-
-            TempData["Success"] = "Profile picture updated successfully.";
+            Succeed("Profile picture updated successfully.", message);
             return RedirectToAction("Profile");
         }
 
@@ -240,7 +246,7 @@ namespace Giu_Connect_Web.Controllers
             if (personId == null) return RedirectToAction("Login");
             if (IsAdmin()) return RedirectToAction("Index", "Home");
 
-            var person = await _context.People.FindAsync(personId.Value);
+            var person = await _context.People.AsNoTracking().FirstOrDefaultAsync(p => p.PersonId == personId.Value);
             if (person == null) return RedirectToAction("Logout");
             if (string.IsNullOrEmpty(person.ProfilePicture))
             {
@@ -248,16 +254,18 @@ namespace Giu_Connect_Web.Controllers
                 return RedirectToAction("Profile");
             }
 
+            var (ok, message) = await CallProcedureAsync("UpdateProfilePicture", "Failed to remove profile picture",
+                ("person_id", personId.Value), ("profile_picture", (string?)null));
+            if (!ok) return RedirectToAction("Profile");
+
             if (person.ProfilePicture.StartsWith("/uploads/"))
             {
                 string path = Path.Combine(_env.WebRootPath, "uploads", Path.GetFileName(person.ProfilePicture));
                 if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
             }
-            person.ProfilePicture = null;
-            await _context.SaveChangesAsync();
             HttpContext.Session.SetString("ProfilePic", "");
 
-            TempData["Success"] = "Profile picture removed.";
+            Succeed("Profile picture removed.", message);
             return RedirectToAction("Profile");
         }
 
