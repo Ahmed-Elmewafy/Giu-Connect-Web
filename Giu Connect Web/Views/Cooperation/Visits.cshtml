@@ -85,6 +85,7 @@
                 <form asp-action="AddAgendaItem" method="post">
                     <label class="form-label" for="a-visit">Visit</label>
                     <select name="visitId" id="a-visit" class="form-select mb-2" required>
+                        <option value="">Select a visit</option>
                         @foreach (var v in visits)
                         {
                             <option value="@v.Id">@v.Name</option>
@@ -92,6 +93,7 @@
                     </select>
                     <label class="form-label" for="a-type">Activity type</label>
                     <select name="activityType" id="a-type" class="form-select mb-2" required>
+                        <option value="">Select activity type</option>
                         @foreach (var t in CooperationController.ActivityTypes)
                         {
                             <option value="@t">@t</option>

@@ -325,9 +325,13 @@ namespace Giu_Connect_Web.Controllers
         {
             if (Deny("Student") is { } denied) return denied;
             if (type != null && !FundingTypes.Contains(type)) type = null;
-            type ??= FundingTypes[0];
-            var (table, error) = await TryQueryAsync("SELECT * FROM dbo.BrowseFunding(@type)",
-                "Could not load the funding opportunities", new SqlParameter("@type", type));
+            DataTable? table = null;
+            string? error = null;
+            if (type != null)
+            {
+                (table, error) = await TryQueryAsync("SELECT * FROM dbo.BrowseFunding(@type)",
+                    "Could not load the funding opportunities", new SqlParameter("@type", type));
+            }
             return View("ActionPage", new ActionPage
             {
                 Title = "Funding Opportunities",
@@ -336,8 +340,11 @@ namespace Giu_Connect_Web.Controllers
                 {
                     new ReportSection
                     {
-                        Id = "funding", Title = type, Fields = { FormField.Choice("type", "Type of funding", FundingTypes, type) },
-                        Table = table, Error = error, EmptyMessage = $"There are no open {type.ToLower()} opportunities right now."
+                        Id = "funding", Title = type ?? "Funding opportunities",
+                        Fields = { FormField.Choice("type", "Type of funding", FundingTypes, type) },
+                        Shown = type != null,
+                        Table = table, Error = error,
+                        EmptyMessage = type == null ? "Select a funding type above." : $"There are no open {type.ToLower()} opportunities right now."
                     }
                 }
             });

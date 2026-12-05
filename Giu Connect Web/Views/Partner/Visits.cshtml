@@ -26,6 +26,7 @@
                 <form asp-action="RequestVisit" method="post" data-ajax>
                     <label class="form-label" for="rv-agreement">Cooperation agreement</label>
                     <select name="agreementId" id="rv-agreement" class="form-select mb-2" required>
+                        <option value="">Select an agreement</option>
                         @foreach (var a in agreements)
                         {
                             <option value="@a.Id">@a.Name</option>

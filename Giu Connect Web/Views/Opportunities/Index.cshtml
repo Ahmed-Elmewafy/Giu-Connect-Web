@@ -50,6 +50,7 @@
                 <div class="col-md-4">
                     <label class="form-label" for="sp-mode">Location mode</label>
                     <select name="locationMode" id="sp-mode" class="form-select" required>
+                        <option value="">Select a mode</option>
                         @foreach (var m in OpportunitiesController.LocationModes)
                         {
                             <option value="@m">@m</option>

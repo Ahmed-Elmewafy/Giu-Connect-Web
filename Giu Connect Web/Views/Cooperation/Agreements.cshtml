@@ -79,6 +79,7 @@
                 </select>
                 <label class="form-label" for="st-status">New status</label>
                 <select name="status" id="st-status" class="form-select mb-3" required>
+                    <option value="">Select a status</option>
                     @foreach (var s in CooperationController.AgreementStatuses)
                     {
                         <option value="@s">@s</option>

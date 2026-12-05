@@ -105,7 +105,6 @@ namespace Giu_Connect_Web.Controllers
                 .Select(g => new LookupItem(g.ProjectId, "#" + g.ProjectId + " " + g.Project.Title + " (" + g.Project.Status + ")"))
                 .ToListAsync();
             if (projectId.HasValue && projects.All(p => p.Id != projectId)) projectId = null;
-            projectId ??= projects.FirstOrDefault()?.Id;
 
             DataTable? outputs = null;
             string? outputsError = null;
@@ -172,6 +171,7 @@ namespace Giu_Connect_Web.Controllers
                         Id = "outputs", Title = "Project outputs", Unavailable = noProject,
                         Fields = { FormField.Select("projectId", "Project", projects, projectId) },
                         Keep = { ["days"] = days.ToString() },
+                        Shown = projectId.HasValue,
                         Table = outputs, Error = outputsError, EmptyMessage = "No outputs have been recorded for this project yet."
                     },
                     new ReportSection

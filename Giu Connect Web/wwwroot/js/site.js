@@ -97,3 +97,13 @@ document.addEventListener("change", function (e) {
     if (!form) return;
     if (form.requestSubmit) form.requestSubmit(); else form.submit();
 });
+
+// When an action panel opens, ensure it is visible without forcing the user to scroll manually.
+document.addEventListener("shown.bs.collapse", function (e) {
+    var panel = e.target;
+    if (!panel || !panel.classList || !panel.classList.contains("action-panel")) return;
+    var rect = panel.getBoundingClientRect();
+    if (rect.top < 0 || rect.bottom > window.innerHeight) {
+        panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+});

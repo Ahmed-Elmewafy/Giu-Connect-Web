@@ -324,6 +324,14 @@ h3 {
     box-shadow: none;
 }
 
+.form-select {
+    max-width: 100%;
+    padding-right: 2.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 .form-control:focus,
 .form-select:focus {
     border-color: var(--giu-ink);
@@ -542,7 +550,7 @@ h3 {
 /* Welcome message with the new-messages panel beside it */
 .welcome-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
     gap: 1rem;
     margin-bottom: 2rem;
 }
@@ -552,7 +560,7 @@ h3 {
 }
 
 .welcome-row .profile-welcome + .inbox-panel {
-    align-self: start;
+    align-self: stretch;
 }
 
 .inbox-panel {
@@ -638,6 +646,10 @@ h3 {
     margin: 0;
     color: var(--giu-muted);
     font-weight: 700;
+}
+
+.profile-welcome .detail-list-inline {
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
 }
 
 .profile-picture-compact {
@@ -740,6 +752,10 @@ h3 {
     min-height: 2.6rem;
     padding-top: .45rem;
     padding-bottom: .45rem;
+}
+
+.filter-form .form-select {
+    padding-right: 2.5rem;
 }
 
 .filter-checks {
@@ -845,8 +861,12 @@ main[role="main"],
 
 .function-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
     gap: 1rem;
+}
+
+.function-grid > .function-tile:only-child {
+    max-width: 440px;
 }
 
 .function-tile {
@@ -985,7 +1005,12 @@ main[role="main"],
     max-width: 420px;
 }
 
-.search-group .form-control {
+.search-form:has(.form-select) {
+    max-width: 560px;
+}
+
+.search-group .form-control,
+.search-group .form-select {
     min-height: 2.5rem;
     height: auto;
 }
@@ -1124,6 +1149,17 @@ main[role="main"],
     max-width: 860px;
     margin-left: 0;
     margin-right: 0;
+}
+
+.action-fields-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: .5rem 1.25rem;
+    align-items: start;
+}
+
+.action-fields-grid .form-field {
+    min-width: 0;
 }
 
 .back-link {
@@ -1369,11 +1405,14 @@ main[role="main"],
     display: flex;
     flex: 0 1 auto;
     flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
     column-gap: 1.25rem;
 }
 
 .report-fields .form-field {
     width: min(100%, 340px);
+    min-width: 0;
 }
 
 .report-form .btn {

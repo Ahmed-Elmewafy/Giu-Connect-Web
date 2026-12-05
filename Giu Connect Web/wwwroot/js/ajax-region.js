@@ -6,7 +6,7 @@
     const alerts = document.getElementById("page-alerts");
     if (!app || !app.id) return;
 
-    async function load(url, options, pushHistory) {
+    async function load(url, options, pushHistory, scrollTarget) {
         app.setAttribute("aria-busy", "true");
         app.classList.add("is-loading");
         try {
@@ -29,7 +29,10 @@
             if (pushHistory && response.url) {
                 history.pushState({ ajaxRegion: app.id }, "", response.url);
             }
-            if (alerts && alerts.children.length > 0) {
+            const targetEl = scrollTarget ? document.querySelector(scrollTarget) : null;
+            if (targetEl) {
+                targetEl.scrollIntoView({ behavior: "smooth", block: "start" });
+            } else if (alerts && alerts.children.length > 0) {
                 alerts.scrollIntoView({ behavior: "smooth", block: "nearest" });
             }
         } catch (err) {
@@ -46,7 +49,7 @@
         const link = e.target.closest("a[data-ajax]");
         if (!link || e.ctrlKey || e.metaKey || e.shiftKey) return;
         e.preventDefault();
-        load(link.href, { method: "GET" }, true);
+        load(link.href, { method: "GET" }, true, link.getAttribute("data-scroll-to"));
     });
 
     app.addEventListener("submit", function (e) {
@@ -55,12 +58,13 @@
         e.preventDefault();
         const method = (form.getAttribute("method") || "get").toUpperCase();
         const data = new FormData(form);
+        const scrollTarget = form.getAttribute("data-scroll-to");
         if (method === "GET") {
             const url = new URL(form.action, window.location.href);
             url.search = new URLSearchParams(data).toString();
-            load(url.toString(), { method: "GET" }, true);
+            load(url.toString(), { method: "GET" }, true, scrollTarget);
         } else {
-            load(form.action, { method: "POST", body: data }, true);
+            load(form.action, { method: "POST", body: data }, true, scrollTarget);
         }
     });
 

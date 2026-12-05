@@ -67,51 +67,58 @@ namespace Giu_Connect_Web.Controllers
             if (searchId.HasValue)
             {
                 ViewBag.SearchId = searchId.Value;
-                var person = await PeopleInRole(role)
-                    .Include(p => p.TopicProvider)
-                    .Include(p => p.Interviewer)
-                    .FirstOrDefaultAsync(p => p.PersonId == searchId.Value);
-
-                if (person == null)
+                if (currentAdminId.HasValue && searchId.Value == currentAdminId.Value)
                 {
-                    ViewBag.SearchError = $"No {UserRoles[role].ToLower()} found with ID {searchId.Value}. Check the ID or choose a different role.";
+                    ViewBag.SearchError = "Your own admin account cannot be managed here.";
                 }
                 else
                 {
-                    ViewBag.SelectedPerson = person;
-                    ViewBag.IsSelf = person.PersonId == currentAdminId;
-                    try
-                    {
-                        // Milestone 2 function: ViewPersonInfo(@person_id)
-                        var details = await QueryAsync("SELECT * FROM dbo.ViewPersonInfo(@id)",
-                            new SqlParameter("@id", searchId.Value));
+                    var person = await PeopleInRole(role)
+                        .Include(p => p.TopicProvider)
+                        .Include(p => p.Interviewer)
+                        .FirstOrDefaultAsync(p => p.PersonId == searchId.Value);
 
-                        string[] knownRoles = { "Student", "GIU Academic", "Partner Professor", "Company Representative", "General Person" };
-                        var fnRole = details.Rows.Count > 0 && details.Columns.Contains("role")
-                            ? details.Rows[0]["role"]?.ToString() : null;
-                        if (fnRole == null || !knownRoles.Contains(fnRole))
-                        {
-                            // The function's columns are shifted (it was created with "select p.*" before
-                            // password/profile_picture were added). Never show its output in that state.
-                            ViewBag.SearchError = "The database function ViewPersonInfo returns its columns in the wrong order, so the details cannot be shown safely. " +
-                                                  "Correct ViewPersonInfo in the database, then search again.";
-                        }
-                        else
-                        {
-                            ViewBag.PersonDetails = details;
-                            var row = details.Rows[0];
-                            // Resolve IDs returned by the function to readable names
-                            if (details.Columns.Contains("program_id") && row["program_id"] is int programId)
-                                ViewBag.ProgramName = await _context.Programs.Where(x => x.ProgramId == programId).Select(x => x.Name).FirstOrDefaultAsync();
-                            if (details.Columns.Contains("dept_id") && row["dept_id"] is int deptId)
-                                ViewBag.DeptName = await _context.Departments.Where(x => x.DeptId == deptId).Select(x => x.Name).FirstOrDefaultAsync();
-                            if (details.Columns.Contains("pdept_id") && row["pdept_id"] is int pdeptId)
-                                ViewBag.PdeptName = await _context.PartnerDepartments.Where(x => x.PdeptId == pdeptId).Select(x => x.Name).FirstOrDefaultAsync();
-                        }
-                    }
-                    catch (SqlException ex)
+                    if (person == null)
                     {
-                        ViewBag.SearchError = $"Could not load the person's details: {ex.Message}";
+                        ViewBag.SearchError = $"No {UserRoles[role].ToLower()} found with ID {searchId.Value}. Check the ID or choose a different role.";
+                    }
+                    else
+                    {
+                        ViewBag.SelectedPerson = person;
+                        ViewBag.IsSelf = false;
+                        try
+                        {
+                            // Milestone 2 function: ViewPersonInfo(@person_id)
+                            var details = await QueryAsync("SELECT * FROM dbo.ViewPersonInfo(@id)",
+                                new SqlParameter("@id", searchId.Value));
+
+                            string[] knownRoles = { "Student", "GIU Academic", "Partner Professor", "Company Representative", "General Person" };
+                            var fnRole = details.Rows.Count > 0 && details.Columns.Contains("role")
+                                ? details.Rows[0]["role"]?.ToString() : null;
+                            if (fnRole == null || !knownRoles.Contains(fnRole))
+                            {
+                                // The function's columns are shifted (it was created with "select p.*" before
+                                // password/profile_picture were added). Never show its output in that state.
+                                ViewBag.SearchError = "The database function ViewPersonInfo returns its columns in the wrong order, so the details cannot be shown safely. " +
+                                                      "Correct ViewPersonInfo in the database, then search again.";
+                            }
+                            else
+                            {
+                                ViewBag.PersonDetails = details;
+                                var row = details.Rows[0];
+                                // Resolve IDs returned by the function to readable names
+                                if (details.Columns.Contains("program_id") && row["program_id"] is int programId)
+                                    ViewBag.ProgramName = await _context.Programs.Where(x => x.ProgramId == programId).Select(x => x.Name).FirstOrDefaultAsync();
+                                if (details.Columns.Contains("dept_id") && row["dept_id"] is int deptId)
+                                    ViewBag.DeptName = await _context.Departments.Where(x => x.DeptId == deptId).Select(x => x.Name).FirstOrDefaultAsync();
+                                if (details.Columns.Contains("pdept_id") && row["pdept_id"] is int pdeptId)
+                                    ViewBag.PdeptName = await _context.PartnerDepartments.Where(x => x.PdeptId == pdeptId).Select(x => x.Name).FirstOrDefaultAsync();
+                            }
+                        }
+                        catch (SqlException ex)
+                        {
+                            ViewBag.SearchError = $"Could not load the person's details: {ex.Message}";
+                        }
                     }
                 }
             }
@@ -120,6 +127,7 @@ namespace Giu_Connect_Web.Controllers
             {
                 ViewBag.ShowAll = true;
                 ViewBag.RoleUsers = await PeopleInRole(role)
+                    .Where(p => !currentAdminId.HasValue || p.PersonId != currentAdminId.Value)
                     .OrderBy(p => p.PersonId)
                     .ToListAsync();
             }
