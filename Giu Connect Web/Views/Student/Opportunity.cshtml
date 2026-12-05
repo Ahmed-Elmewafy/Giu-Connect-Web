@@ -4,6 +4,11 @@
     var error = ViewBag.Error as string;
     var oppId = (int)ViewBag.OppId;
     var alreadyApplied = ViewBag.AlreadyApplied as bool? ?? false;
+    var eligible = ViewBag.Eligible as bool?;
+    var eligibleError = ViewBag.EligibleError as string;
+    var missing = ViewBag.Missing as DataTable;
+    var missingError = ViewBag.MissingError as string;
+    var hasAcceptedThesis = ViewBag.HasAcceptedThesis as bool? ?? false;
     var row = details != null && details.Rows.Count > 0 ? details.Rows[0] : null;
     string Show(string column) => row == null || !details!.Columns.Contains(column) || row[column] == DBNull.Value
         ? "-"
@@ -57,6 +62,35 @@ else if (row != null)
                 </dl>
             </div>
         </div>
+    </section>
+
+    <section class="panel" aria-labelledby="eligibility-heading">
+        <h2 id="eligibility-heading">Can I apply?</h2>
+        @if (eligibleError != null)
+        {
+            <div class="alert alert-danger mb-3">@eligibleError</div>
+        }
+        else if (eligible == true)
+        {
+            <p class="status-note is-good">You meet every requirement of this opportunity.</p>
+        }
+        else if (eligible == false)
+        {
+            <p class="status-note is-bad">You do not meet every requirement yet. Your program must be eligible and you need every requirement listed below.</p>
+        }
+        @if (hasAcceptedThesis)
+        {
+            <p class="status-note is-bad">You already have an accepted thesis topic.</p>
+        }
+        @if (missingError != null || (missing != null && missing.Rows.Count > 0))
+        {
+            <h3 class="h6 mt-3">What you are missing</h3>
+            <partial name="_ResultTable" model="@(new ResultTable { Table = missing, Error = missingError, Label = "Missing requirements" })" />
+        }
+        else if (missing != null)
+        {
+            <p class="mb-0 text-muted">You have every required course and skill.</p>
+        }
     </section>
 
     <section class="panel" aria-labelledby="apply-heading">

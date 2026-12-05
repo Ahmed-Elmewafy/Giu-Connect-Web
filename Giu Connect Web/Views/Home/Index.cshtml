@@ -4,181 +4,136 @@
     var roles = (Context.Session.GetString("Roles") ?? "").Split(',');
     var fullName = Context.Session.GetString("FullName") ?? "";
     var firstName = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
+
+    // Related functions are grouped behind one button each. Opening a group shows its functions
+    // right below, so the user does not have to go through extra pages.
+    var groups = new List<DashboardGroup>();
+
+    if (roles.Contains("SystemAdmin"))
+    {
+        groups.Add(new DashboardGroup("people", "People & Accounts", "Users, accounts and notifications",
+            new DashboardLink("Admin", "Users", "Manage Users", "See user counts by role, find a person by ID, view full details and change their account."),
+            new DashboardLink("Admin", "CreateUser", "Create User", "Add a student, GIU academic, partner professor or company representative."),
+            new DashboardLink("Admin", "SendNotification", "Send Notification", "Send a message to any person in the portal.")));
+        groups.Add(new DashboardGroup("catalogue", "Academic Catalogue", "Programs, courses and partner universities",
+            new DashboardLink("Admin", "AddProgram", "Add Degree Program", "Add a new degree program to a department."),
+            new DashboardLink("Admin", "AddCourse", "Add Course", "Add a new course to a program."),
+            new DashboardLink("Admin", "AddPartnerUniversity", "Add Partner University", "Register a new partner university."),
+            new DashboardLink("Catalogue", "Index", "Faculties, Fields & Courses", "Add faculties, departments, fields and research areas, classify programs and set prerequisites."),
+            new DashboardLink("Catalogue", "Partners", "Partner Departments & Programs", "Add departments and degree programs to partner universities.")));
+    }
+    else
+    {
+        if (roles.Contains("Student"))
+        {
+            groups.Add(new DashboardGroup("opportunities", "Opportunities", "Find opportunities and follow your applications",
+                new DashboardLink("Student", "Opportunities", "Browse Opportunities", "Find open thesis topics, short programs and mobility programs, and apply."),
+                new DashboardLink("Student", "Recommendations", "Recommended Thesis Topics", "Thesis topics that match your fields and skills."),
+                new DashboardLink("Student", "Applications", "My Applications", "Follow your applications, add documents and withdraw pending ones.")));
+            groups.Add(new DashboardGroup("selection", "Interviews & Participations", "Your interviews and the programs you join",
+                new DashboardLink("Student", "Interviews", "My Interviews", "See your upcoming and past interviews."),
+                new DashboardLink("Student", "Participations", "My Participations", "See the short programs and mobilities you take part in.")));
+            groups.Add(new DashboardGroup("funding", "Funding & Credits", "Funding opportunities and credits from abroad",
+                new DashboardLink("Student", "Funding", "Funding Opportunities", "Browse open grants, mobility funds and scholarships."),
+                new DashboardLink("Student", "CourseEquivalencies", "My Course Equivalencies", "See how courses taken abroad count at GIU.")));
+        }
+
+        if (roles.Contains("GIUAcademic"))
+        {
+            groups.Add(new DashboardGroup("cooperation", "Cooperation", "Agreements, partner history and the partner dashboard",
+                new DashboardLink("Cooperation", "Agreements", "Cooperation Agreements", "Create mobility agreements and update the status of agreements."),
+                new DashboardLink("Cooperation", "Setup", "Research Agreements & MoUs", "Create research agreements and MoUs, add programs, semesters and areas, and check seat usage."),
+                new DashboardLink("Cooperation", "Expiring", "Expiring Agreements", "See active agreements that end within a number of days."),
+                new DashboardLink("Cooperation", "PartnerHistory", "Partner History", "See the complete cooperation history with a partner university."),
+                new DashboardLink("Cooperation", "Dashboard", "Partner Dashboard", "Activity of every partner university at a glance."),
+                new DashboardLink("Cooperation", "Reports", "Cooperation Reports", "Faculty dashboards, top partners, partner ranking and the mobility trend.")));
+            groups.Add(new DashboardGroup("visits", "Professor Visits", "Schedule visits and plan their agenda",
+                new DashboardLink("Cooperation", "Visits", "Professor Visits", "Schedule visits by partner professors and plan their agenda."),
+                new DashboardLink("Cooperation", "FollowUp", "Visit Follow-Up", "Send agendas, change visit status, record outcomes and complete visits.")));
+            groups.Add(new DashboardGroup("selection-academic", "Opportunities & Selection", "Opportunities, applicants and fill rates",
+                new DashboardLink("Opportunities", "Index", "Manage Opportunities", "Create short programs and choose which degree programs are eligible."),
+                new DashboardLink("Opportunities", "Requirements", "Mobility Programs & Requirements", "Create mobility programs and set fields, courses, skills, language, dates and status."),
+                new DashboardLink("Opportunities", "Applications", "Review Applications", "Schedule interviews, accept or reject applicants and create participations."),
+                new DashboardLink("Opportunities", "Participations", "Participations & Credit Transfer", "Update participations, decide course equivalencies and link funding."),
+                new DashboardLink("Opportunities", "FillRates", "Fill Rates", "See how full every open opportunity is."),
+                new DashboardLink("Opportunities", "Statistics", "Application Statistics", "Applications by opportunity type, and deadline reminders.")));
+            groups.Add(new DashboardGroup("research", "Research & Supervision", "Research projects, interests and thesis topics",
+                new DashboardLink("Research", "Create", "Create Research Project", "Start a research project as its principal investigator."),
+                new DashboardLink("Research", "Manage", "Manage Research Projects", "Add areas, participants, deadlines, outputs and funding to your projects."),
+                new DashboardLink("Academic", "Interests", "Research Interests", "Declare your research areas and find partner collaborators."),
+                new DashboardLink("Academic", "Topics", "Supervised Thesis Topics", "Find co-supervisors, review applicants and evaluate interviews.")));
+        }
+
+        if (roles.Contains("PartnerProfessor"))
+        {
+            groups.Add(new DashboardGroup("partner", "Visits & Research", "Your visits to GIU and your research projects",
+                new DashboardLink("Partner", "Visits", "My Visits to GIU", "Request a visit under a cooperation agreement and view your visit agendas."),
+                new DashboardLink("Research", "MyProjects", "My Research Projects", "Join research projects and see the ones you take part in."),
+                new DashboardLink("Partner", "Research", "Research Interests", "Declare your research areas, find GIU collaborators and see your university's programs."),
+                new DashboardLink("Partner", "CoSupervision", "Thesis Co-Supervision", "Co-supervise GIU thesis topics.")));
+        }
+
+        if (roles.Contains("CompanyRep"))
+        {
+            groups.Add(new DashboardGroup("placements", "Industry Placements", "Offer placements and review applicants",
+                new DashboardLink("Company", "Placements", "My Placements", "Offer and close placements and see applicants with their skill match.")));
+        }
+
+        if (roles.Contains("TopicProvider"))
+        {
+            groups.Add(new DashboardGroup("topics", "Thesis Topics", "Offer thesis topics to students",
+                new DashboardLink("Opportunities", "SubmitTopic", "Submit Thesis Topic", "Offer a new thesis topic to students."),
+                new DashboardLink("Topics", "Index", "My Submitted Topics", "Follow your topics, add research areas and update their details.")));
+        }
+    }
 }
 
-@if (roles.Contains("SystemAdmin"))
-{
-    <div class="welcome-row">
+<div class="welcome-row">
+    @if (roles.Contains("SystemAdmin"))
+    {
         <section class="admin-welcome" aria-labelledby="home-heading">
             <h1 id="home-heading">Welcome, @firstName</h1>
-            <p>You are signed in as a System Admin. Choose what you would like to do.</p>
+            <p>You are signed in as a System Admin.</p>
         </section>
-        <partial name="_InboxPanel" />
-    </div>
+    }
+    else
+    {
+        <partial name="_ProfileWelcome" />
+    }
+    <partial name="_InboxPanel" />
+</div>
 
-    <h2 class="section-title">People &amp; Accounts</h2>
-    <div class="function-grid">
-        <a class="function-tile" asp-controller="Admin" asp-action="Users">
-            <strong>Manage Users</strong>
-            <span>See user counts by role, find a person by ID, view full details and change their account.</span>
-        </a>
-        <a class="function-tile" asp-controller="Admin" asp-action="CreateUser">
-            <strong>Create User</strong>
-            <span>Add a student, GIU academic, partner professor or company representative.</span>
-        </a>
-        <a class="function-tile" asp-controller="Admin" asp-action="SendNotification">
-            <strong>Send Notification</strong>
-            <span>Send a message to any person in the portal.</span>
-        </a>
-        <a class="function-tile" asp-controller="Notifications" asp-action="Index">
-            <strong>My Notifications</strong>
-            <span>Read your notifications and mark them as read.</span>
-        </a>
-    </div>
-
-    <h2 class="section-title">Academic Catalogue</h2>
-    <div class="function-grid">
-        <a class="function-tile" asp-controller="Admin" asp-action="AddProgram">
-            <strong>Add Degree Program</strong>
-            <span>Add a new degree program to a department.</span>
-        </a>
-        <a class="function-tile" asp-controller="Admin" asp-action="AddCourse">
-            <strong>Add Course</strong>
-            <span>Add a new course to a program.</span>
-        </a>
-        <a class="function-tile" asp-controller="Admin" asp-action="AddPartnerUniversity">
-            <strong>Add Partner University</strong>
-            <span>Register a new partner university.</span>
-        </a>
-    </div>
-}
-else
+@if (groups.Count > 0)
 {
-    <div class="welcome-row">
-        <section class="admin-welcome" aria-labelledby="home-heading">
-            <h1 id="home-heading">Welcome, @firstName</h1>
-            <p>Choose what you would like to do.</p>
-        </section>
-        <partial name="_InboxPanel" />
-    </div>
-
-    @if (roles.Contains("Student"))
-    {
-        <h2 class="section-title">My Studies</h2>
+    <h2 class="section-title">What would you like to do?</h2>
+    <div class="function-groups" id="dashboard-groups">
         <div class="function-grid">
-            <a class="function-tile" asp-controller="Student" asp-action="Profile">
-                <strong>Student Profile</strong>
-                <span>See your program, department and faculty, update your details, and add courses and skills.</span>
-            </a>
+            @foreach (var g in groups)
+            {
+                <button type="button" class="function-tile group-toggle collapsed" data-bs-toggle="collapse" data-bs-target="#group-@g.Id"
+                        aria-expanded="false" aria-controls="group-@g.Id">
+                    <strong>@g.Title</strong>
+                    <span>@g.Summary</span>
+                    <span class="group-count">@g.Items.Length @(g.Items.Length == 1 ? "function" : "functions")</span>
+                </button>
+            }
         </div>
-
-        <h2 class="section-title">Opportunities &amp; Applications</h2>
-        <div class="function-grid">
-            <a class="function-tile" asp-controller="Student" asp-action="Opportunities">
-                <strong>Browse Opportunities</strong>
-                <span>Find open thesis topics, short programs and mobility programs, and apply.</span>
-            </a>
-            <a class="function-tile" asp-controller="Student" asp-action="Applications">
-                <strong>My Applications</strong>
-                <span>Follow the status of your applications and withdraw pending ones.</span>
-            </a>
-            <a class="function-tile" asp-controller="Student" asp-action="Interviews">
-                <strong>My Interviews</strong>
-                <span>See your upcoming and past interviews.</span>
-            </a>
-            <a class="function-tile" asp-controller="Student" asp-action="Participations">
-                <strong>My Participations</strong>
-                <span>See the short programs and mobilities you take part in.</span>
-            </a>
-        </div>
-    }
-
-    @if (roles.Contains("GIUAcademic"))
-    {
-        <h2 class="section-title">Cooperation</h2>
-        <div class="function-grid">
-            <a class="function-tile" asp-controller="Cooperation" asp-action="Agreements">
-                <strong>Cooperation Agreements</strong>
-                <span>Create mobility agreements and update the status of agreements.</span>
-            </a>
-            <a class="function-tile" asp-controller="Cooperation" asp-action="Expiring">
-                <strong>Expiring Agreements</strong>
-                <span>See active agreements that end within a number of days.</span>
-            </a>
-            <a class="function-tile" asp-controller="Cooperation" asp-action="PartnerHistory">
-                <strong>Partner History</strong>
-                <span>See the complete cooperation history with a partner university.</span>
-            </a>
-            <a class="function-tile" asp-controller="Cooperation" asp-action="Visits">
-                <strong>Professor Visits</strong>
-                <span>Schedule visits by partner professors and plan their agenda.</span>
-            </a>
-            <a class="function-tile" asp-controller="Cooperation" asp-action="Dashboard">
-                <strong>Partner Dashboard</strong>
-                <span>Activity of every partner university at a glance.</span>
-            </a>
-        </div>
-
-        <h2 class="section-title">Opportunities &amp; Selection</h2>
-        <div class="function-grid">
-            <a class="function-tile" asp-controller="Opportunities" asp-action="Index">
-                <strong>Manage Opportunities</strong>
-                <span>Create short programs and choose which degree programs are eligible.</span>
-            </a>
-            <a class="function-tile" asp-controller="Opportunities" asp-action="Applications">
-                <strong>Review Applications</strong>
-                <span>Schedule interviews, accept or reject applicants and create participations.</span>
-            </a>
-            <a class="function-tile" asp-controller="Opportunities" asp-action="FillRates">
-                <strong>Fill Rates</strong>
-                <span>See how full every open opportunity is.</span>
-            </a>
-        </div>
-
-        <h2 class="section-title">Research</h2>
-        <div class="function-grid">
-            <a class="function-tile" asp-controller="Research" asp-action="Create">
-                <strong>Create Research Project</strong>
-                <span>Start a research project as its principal investigator.</span>
-            </a>
-        </div>
-    }
-
-    @if (roles.Contains("PartnerProfessor"))
-    {
-        <h2 class="section-title">Visits &amp; Research</h2>
-        <div class="function-grid">
-            <a class="function-tile" asp-controller="Partner" asp-action="Visits">
-                <strong>My Visits to GIU</strong>
-                <span>Request a visit under a cooperation agreement and view your visit agendas.</span>
-            </a>
-            <a class="function-tile" asp-controller="Research" asp-action="MyProjects">
-                <strong>My Research Projects</strong>
-                <span>Join research projects and see the ones you take part in.</span>
-            </a>
-        </div>
-    }
-
-    @if (roles.Contains("TopicProvider"))
-    {
-        <h2 class="section-title">Thesis Topics</h2>
-        <div class="function-grid">
-            <a class="function-tile" asp-controller="Opportunities" asp-action="SubmitTopic">
-                <strong>Submit Thesis Topic</strong>
-                <span>Offer a new thesis topic to students.</span>
-            </a>
-        </div>
-    }
-
-    <h2 class="section-title">My Account</h2>
-    <div class="function-grid">
-        <a class="function-tile" asp-controller="Notifications" asp-action="Index">
-            <strong>My Notifications</strong>
-            <span>Read your notifications and mark them as read.</span>
-        </a>
-        <a class="function-tile" asp-controller="Account" asp-action="Profile">
-            <strong>My Profile</strong>
-            <span>See your account details and change your profile picture.</span>
-        </a>
+        @foreach (var g in groups)
+        {
+            <div class="collapse group-panel" id="group-@g.Id" data-bs-parent="#dashboard-groups">
+                <div class="group-panel-inner">
+                    <h3>@g.Title</h3>
+                    <div class="function-grid">
+                        @foreach (var item in g.Items)
+                        {
+                            <a class="function-tile" asp-controller="@item.Controller" asp-action="@item.Action">
+                                <strong>@item.Title</strong>
+                                <span>@item.Description</span>
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
     </div>
 }

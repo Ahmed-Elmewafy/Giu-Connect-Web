@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Giu_Connect_Web.Models;
+using Giu_Connect_Web.Services;
 
 namespace Giu_Connect_Web.Controllers
 {
@@ -16,6 +17,11 @@ namespace Giu_Connect_Web.Controllers
         {
             _context = context;
         }
+
+        private Lookups? _lookups;
+
+        // Read-only lists for the drop-down lists in forms
+        protected Lookups Lists => _lookups ??= new Lookups(_context);
 
         protected int? CurrentPersonId => HttpContext.Session.GetInt32("PersonId");
 
@@ -64,7 +70,8 @@ namespace Giu_Connect_Web.Controllers
         private static readonly string[] FailureWords =
         {
             "error", "fail", "not exist", "doesnt exist", "not found", "invalid", "already", "cannot", "can only",
-            "must", "not eligible", "not belong", "not active", "not open", "not yet", "reached", "earlier than"
+            "must", "not eligible", "not belong", "not active", "not open", "not yet", "reached", "earlier than",
+            "no agenda items", "is not a", "is not company", "not offered by", "no notification sent"
         };
 
         // Calls a Milestone 2 stored procedure by name. The parameter list is read from the database
@@ -147,6 +154,29 @@ namespace Giu_Connect_Web.Controllers
                 return (false, reason);
             }
         }
+
+        // Calls a procedure and shows its confirmation on success (its failure message is shown by CallProcedureAsync).
+        protected async Task<bool> RunAsync(string procedure, string failurePrefix, string successText,
+            params (string name, object? value)[] values)
+        {
+            if (await CallProcedureAsync(procedure, failurePrefix, values) is (true, var message))
+            {
+                Succeed(successText, message);
+                return true;
+            }
+            return false;
+        }
+
+        // Reads the single value returned by a Milestone 2 scalar function (for example GetRemainingCapacity).
+        protected async Task<(object? value, string? error)> TryScalarAsync(string sql, string failurePrefix, params SqlParameter[] parameters)
+        {
+            var (table, error) = await TryQueryAsync(sql, failurePrefix, parameters);
+            if (table == null) return (null, error);
+            return (table.Rows.Count > 0 && table.Columns.Count > 0 && table.Rows[0][0] != DBNull.Value ? table.Rows[0][0] : null, null);
+        }
+
+        // Empty text boxes are sent to the procedures as NULL.
+        protected static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 
         // Shows the procedure's own confirmation (its PRINT message) when it has one.
         protected void Succeed(string fallback, string? procedureMessage) =>

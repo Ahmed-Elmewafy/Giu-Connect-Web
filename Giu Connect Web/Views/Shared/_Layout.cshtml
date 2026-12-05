@@ -61,11 +61,7 @@
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="profileMenuButton">
                                 <li class="dropdown-header">@fullName</li>
-                                <li><a class="dropdown-item" asp-controller="Home" asp-action="Index">Dashboard</a></li>
-                                @if (!roles.Contains("SystemAdmin"))
-                                {
-                                    <li><a class="dropdown-item" asp-controller="Account" asp-action="Profile">My profile</a></li>
-                                }
+                                <li><a class="dropdown-item" asp-controller="Home" asp-action="Index">@(roles.Contains("SystemAdmin") ? "Dashboard" : "Dashboard & profile")</a></li>
                                 <li><a class="dropdown-item" asp-controller="Notifications" asp-action="Index">Notifications</a></li>
                                 <li><hr class="dropdown-divider" /></li>
                                 <li><a class="dropdown-item" asp-controller="Account" asp-action="Logout">Log out</a></li>
@@ -90,6 +86,25 @@
             </div>
             @RenderBody()
         </main>
+    </div>
+
+    <!-- Asks the user to confirm before any change is saved (see site.js) -->
+    <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmTitle" aria-describedby="confirmMessage" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content confirm-dialog">
+                <div class="modal-header">
+                    <h2 class="modal-title" id="confirmTitle">Please confirm</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cancel"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="confirmMessage" class="mb-0"></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-primary btn-compact" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary btn-compact" id="confirmOk">Confirm</button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <footer class="border-top footer text-muted">

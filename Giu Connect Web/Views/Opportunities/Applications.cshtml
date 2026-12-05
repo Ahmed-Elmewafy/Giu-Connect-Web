@@ -8,6 +8,9 @@
     var error = ViewBag.Error as string;
     var selected = table?.Rows.Cast<DataRow>().FirstOrDefault(r => r["app_id"] is int id && id == appId);
     var selectedStatus = selected?["status"]?.ToString();
+    var remaining = ViewBag.RemainingCapacity as string;
+    var appInterviews = ViewBag.AppInterviews as List<LookupItem> ?? new();
+    var interviewers = ViewBag.Interviewers as List<LookupItem> ?? new();
 
     Func<DataRow, HelperResult> actions = @<text>
         <a asp-action="Applications" asp-route-oppId="@oppId" asp-route-appId="@item["app_id"]" data-ajax
@@ -41,6 +44,9 @@
     @if (oppId.HasValue)
     {
         <h2 class="section-title">2. Applications</h2>
+        <dl class="fact-list">
+            <div><dt>Places left</dt><dd>@remaining</dd></div>
+        </dl>
         <partial name="_ResultTable" model="@(new ResultTable
         {
             Table = table,
@@ -58,6 +64,7 @@
             <div class="action-buttons">
                 <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#action-interview" aria-expanded="false" aria-controls="action-interview">Schedule interview</button>
                 <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#action-decide" aria-expanded="false" aria-controls="action-decide">Accept or reject</button>
+                <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#action-interviewer" aria-expanded="false" aria-controls="action-interviewer">Assign interviewer</button>
                 <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#action-participation" aria-expanded="false" aria-controls="action-participation">Create participation</button>
             </div>
 
@@ -98,11 +105,45 @@
                         <form asp-action="Decide" method="post" data-ajax>
                             <input type="hidden" name="oppId" value="@oppId" />
                             <input type="hidden" name="appId" value="@appId" />
-                            <p>Record your decision for this application.</p>
+                            <p>Record your decision for this application. Places left: <strong>@remaining</strong>. The student is notified automatically.</p>
                             <div class="d-flex gap-2">
                                 <button type="submit" name="status" value="Accepted" class="btn btn-primary btn-compact">Accept</button>
                                 <button type="submit" name="status" value="Rejected" class="btn btn-outline-danger btn-compact">Reject</button>
                             </div>
+                        </form>
+                    }
+                </div>
+
+                <div class="collapse action-panel" id="action-interviewer" data-bs-parent="#action-panels">
+                    @if (appInterviews.Count == 0)
+                    {
+                        <p>Schedule an interview for this application first.</p>
+                    }
+                    else if (interviewers.Count == 0)
+                    {
+                        <p>There are no interviewers in the portal yet.</p>
+                    }
+                    else
+                    {
+                        <form asp-action="AssignInterviewer" method="post" data-ajax data-confirm="Assign this interviewer to the interview?">
+                            <input type="hidden" name="oppId" value="@oppId" />
+                            <input type="hidden" name="appId" value="@appId" />
+                            <label class="form-label" for="ai-interview">Interview</label>
+                            <select name="interviewId" id="ai-interview" class="form-select mb-2" required>
+                                @foreach (var i in appInterviews)
+                                {
+                                    <option value="@i.Id">@i.Name</option>
+                                }
+                            </select>
+                            <label class="form-label" for="ai-interviewer">Interviewer</label>
+                            <select name="interviewerId" id="ai-interviewer" class="form-select mb-3" required>
+                                <option value="">Select an interviewer</option>
+                                @foreach (var i in interviewers)
+                                {
+                                    <option value="@i.Id">@i.Name</option>
+                                }
+                            </select>
+                            <button type="submit" class="btn btn-primary btn-compact">Assign interviewer</button>
                         </form>
                     }
                 </div>

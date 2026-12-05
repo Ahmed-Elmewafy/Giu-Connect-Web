@@ -78,5 +78,122 @@ namespace Giu_Connect_Web.Controllers
             }
             return RedirectToAction("Visits");
         }
+
+        // DeclarePartnerInterest(@partner_prof_id, @area_id), FindGIUCollaborators(@partner_prof_id)
+        // and ViewMyUniversityPrograms(@partner_prof_id)
+        public async Task<IActionResult> Research()
+        {
+            if (Deny(Role) is { } denied) return denied;
+            int me = CurrentPersonId!.Value;
+
+            var myAreas = await _context.PartnerProfessors.AsNoTracking()
+                .Where(p => p.PersonId == me)
+                .SelectMany(p => p.Areas)
+                .OrderBy(a => a.Name)
+                .Select(a => new LookupItem(a.AreaId, a.Name)).ToListAsync();
+            var newAreas = (await Lists.ResearchAreas()).Where(a => myAreas.All(m => m.Id != a.Id)).ToList();
+
+            var (collaborators, collaboratorsError) = await TryQueryAsync(
+                "SELECT * FROM dbo.FindGIUCollaborators(@me) ORDER BY Shared_Research_Areas DESC",
+                "Could not find collaborators", new SqlParameter("@me", me));
+            var (programs, programsError) = await TryQueryAsync("SELECT * FROM dbo.ViewMyUniversityPrograms(@me)",
+                "Could not load your university's programs", new SqlParameter("@me", me));
+
+            return View("ActionPage", new ActionPage
+            {
+                Title = "Research Interests & Collaborators",
+                Intro = "Declare your research areas to find GIU academics who work in the same areas.",
+                Forms =
+                {
+                    new ActionForm
+                    {
+                        Id = "declare", Button = "Declare interest", Action = "DeclareInterest", Submit = "Declare interest",
+                        Unavailable = newAreas.Count == 0 ? "You have already declared every research area." : null,
+                        Fields = { FormField.Select("areaId", "Research area", newAreas) }
+                    }
+                },
+                Reports =
+                {
+                    new ReportSection
+                    {
+                        Id = "areas", Title = "My research interests",
+                        Facts = { ("Declared areas", myAreas.Count == 0 ? "None yet" : string.Join(", ", myAreas.Select(a => a.Name))) }
+                    },
+                    new ReportSection
+                    {
+                        Id = "collaborators", Title = "Possible GIU collaborators", Table = collaborators, Error = collaboratorsError,
+                        EmptyMessage = "No GIU academic shares your research interests yet."
+                    },
+                    new ReportSection
+                    {
+                        Id = "programs", Title = "My university's programs", Table = programs, Error = programsError,
+                        EmptyMessage = "No programs have been added for your university yet."
+                    }
+                }
+            });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> DeclareInterest(int areaId)
+        {
+            if (Deny(Role) is { } denied) return denied;
+            await RunAsync("DeclarePartnerInterest", "Failed to declare interest", "Research interest declared.",
+                ("partner_prof_id", CurrentPersonId), ("area_id", areaId));
+            return RedirectToAction("Research");
+        }
+
+        // AcceptCoSupervision(@opp_id, @co_supervisor_id), ViewCoSupervisedTopics(@co_supervisor_id)
+        // and ViewTopicsWithoutCoSupervisor()
+        public async Task<IActionResult> CoSupervision()
+        {
+            if (Deny(Role) is { } denied) return denied;
+            int me = CurrentPersonId!.Value;
+
+            var available = await _context.ThesisTopics.AsNoTracking()
+                .Where(t => t.CoSupervisorId == null && t.Opp.Status == "Open")
+                .OrderBy(t => t.Opp.Title)
+                .Select(t => new LookupItem(t.OppId, "#" + t.OppId + " " + t.Opp.Title)).ToListAsync();
+            var (mine, mineError) = await TryQueryAsync("SELECT * FROM dbo.ViewCoSupervisedTopics(@me)",
+                "Could not load your co-supervised topics", new SqlParameter("@me", me));
+            var (open, openError) = await TryQueryAsync("SELECT * FROM dbo.ViewTopicsWithoutCoSupervisor()",
+                "Could not load the topics without a co-supervisor");
+
+            return View("ActionPage", new ActionPage
+            {
+                Title = "Thesis Co-Supervision",
+                Intro = "Co-supervise GIU thesis topics that do not have a co-supervisor yet.",
+                Forms =
+                {
+                    new ActionForm
+                    {
+                        Id = "accept", Button = "Accept co-supervision", Action = "AcceptCoSupervision", Submit = "Accept co-supervision",
+                        Unavailable = available.Count == 0 ? "Every open thesis topic already has a co-supervisor." : null,
+                        Fields = { FormField.Select("oppId", "Thesis topic", available) }
+                    }
+                },
+                Reports =
+                {
+                    new ReportSection
+                    {
+                        Id = "mine", Title = "Topics I co-supervise", Table = mine, Error = mineError,
+                        EmptyMessage = "You do not co-supervise any thesis topics yet."
+                    },
+                    new ReportSection
+                    {
+                        Id = "open", Title = "Topics without a co-supervisor", Table = open, Error = openError,
+                        EmptyMessage = "Every thesis topic has a co-supervisor."
+                    }
+                }
+            });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> AcceptCoSupervision(int oppId)
+        {
+            if (Deny(Role) is { } denied) return denied;
+            await RunAsync("AcceptCoSupervision", "Failed to accept co-supervision", "You are now the co-supervisor of this topic.",
+                ("opp_id", oppId), ("co_supervisor_id", CurrentPersonId));
+            return RedirectToAction("CoSupervision");
+        }
     }
 }

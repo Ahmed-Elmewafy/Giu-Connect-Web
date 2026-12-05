@@ -2,11 +2,12 @@
     ViewData["Title"] = "My Applications";
     var table = ViewBag.Applications as DataTable;
     var error = ViewBag.Error as string;
+    var myApps = ViewBag.MyApps as List<LookupItem> ?? new();
 
     Func<DataRow, HelperResult> actions = @<text>
         @if (item["Application Status"]?.ToString() == "Pending" && item["__id"] is int appId)
         {
-            <form asp-action="Withdraw" method="post" data-ajax class="d-inline" onsubmit="return confirm('Withdraw this application? This cannot be undone.');">
+            <form asp-action="Withdraw" method="post" data-ajax class="d-inline" data-confirm="Withdraw this application? This cannot be undone.">
                 <input type="hidden" name="appId" value="@appId" />
                 <button type="submit" class="btn btn-sm btn-outline-danger">Withdraw</button>
             </form>
@@ -23,6 +24,38 @@
 </div>
 
 <div id="applications-app" data-ajax-region>
+    @if (myApps.Count > 0)
+    {
+        <section class="panel" aria-labelledby="docs-heading">
+            <h2 id="docs-heading">Documents</h2>
+            <div class="action-buttons">
+                <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#action-document" aria-expanded="false" aria-controls="action-document">Add a document</button>
+            </div>
+            <div class="collapse action-panel" id="action-document">
+                <form asp-action="UploadDocument" method="post" data-ajax data-confirm="Add this document to your application?">
+                    <label class="form-label" for="doc-app">Application</label>
+                    <select name="appId" id="doc-app" class="form-select mb-2" required>
+                        <option value="">Select an application</option>
+                        @foreach (var a in myApps)
+                        {
+                            <option value="@a.Id">@a.Name</option>
+                        }
+                    </select>
+                    <label class="form-label" for="doc-type">Document type</label>
+                    <select name="docType" id="doc-type" class="form-select mb-2" required>
+                        @foreach (var t in Giu_Connect_Web.Controllers.StudentController.DocumentTypes)
+                        {
+                            <option value="@t">@t</option>
+                        }
+                    </select>
+                    <label class="form-label" for="doc-ref">Link to the file</label>
+                    <input type="text" name="fileRef" id="doc-ref" class="form-control mb-3" maxlength="300" placeholder="Example: a shared drive link" required />
+                    <button type="submit" class="btn btn-primary btn-compact">Add document</button>
+                </form>
+            </div>
+        </section>
+    }
+
     <partial name="_ResultTable" model="@(new ResultTable
     {
         Table = table,

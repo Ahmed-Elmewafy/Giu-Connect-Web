@@ -143,18 +143,9 @@ namespace Giu_Connect_Web.Controllers
         private bool IsSignedInAdmin() =>
             (HttpContext.Session.GetString("Roles") ?? "").Split(',').Contains("SystemAdmin");
 
-        // GET: /Account/Profile (Bonus: profile picture) - every user except System Admins
+        // GET: /Account/Profile - the profile and picture now live on the dashboard
         [HttpGet]
-        public async Task<IActionResult> Profile()
-        {
-            int? personId = HttpContext.Session.GetInt32("PersonId");
-            if (personId == null) return RedirectToAction("Login");
-            if (IsSignedInAdmin()) return RedirectToAction("Index", "Home");
-
-            var person = await _context.People.FindAsync(personId.Value);
-            if (person == null) return RedirectToAction("Logout");
-            return View(person);
-        }
+        public IActionResult Profile() => RedirectToAction("Index", "Home");
 
         private static readonly string[] AllowedImageTypes = { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
         private const long MaxImageBytes = 2 * 1024 * 1024;
@@ -170,19 +161,19 @@ namespace Giu_Connect_Web.Controllers
             if (picture == null || picture.Length == 0)
             {
                 TempData["Error"] = "Upload failed: Please choose an image file first.";
-                return RedirectToAction("Profile");
+                return RedirectToAction("Index", "Home");
             }
 
             string extension = Path.GetExtension(picture.FileName).ToLowerInvariant();
             if (!AllowedImageTypes.Contains(extension) || !picture.ContentType.StartsWith("image/"))
             {
                 TempData["Error"] = "Upload failed: The file must be a JPG, PNG, WEBP or GIF image.";
-                return RedirectToAction("Profile");
+                return RedirectToAction("Index", "Home");
             }
             if (picture.Length > MaxImageBytes)
             {
                 TempData["Error"] = "Upload failed: The image is larger than 2 MB. Choose a smaller image.";
-                return RedirectToAction("Profile");
+                return RedirectToAction("Index", "Home");
             }
 
             var person = await _context.People.FindAsync(personId.Value);
@@ -210,7 +201,7 @@ namespace Giu_Connect_Web.Controllers
             HttpContext.Session.SetString("ProfilePic", url);
 
             TempData["Success"] = "Profile picture updated successfully.";
-            return RedirectToAction("Profile");
+            return RedirectToAction("Index", "Home");
         }
 
         // POST: /Account/RemoveProfilePicture (Bonus)
@@ -226,7 +217,7 @@ namespace Giu_Connect_Web.Controllers
             if (string.IsNullOrEmpty(person.ProfilePicture))
             {
                 TempData["Error"] = "There is no profile picture to remove.";
-                return RedirectToAction("Profile");
+                return RedirectToAction("Index", "Home");
             }
 
             if (person.ProfilePicture.StartsWith("/uploads/"))
@@ -239,7 +230,7 @@ namespace Giu_Connect_Web.Controllers
             HttpContext.Session.SetString("ProfilePic", "");
 
             TempData["Success"] = "Profile picture removed.";
-            return RedirectToAction("Profile");
+            return RedirectToAction("Index", "Home");
         }
 
         // GET: /Account/Logout

@@ -20,6 +20,10 @@
                 return;
             }
             app.innerHTML = nextApp.innerHTML;
+            // Replay the fade-in so the new content appears smoothly
+            app.classList.remove("region-enter");
+            void app.offsetWidth;
+            app.classList.add("region-enter");
             const nextAlerts = doc.getElementById("page-alerts");
             if (alerts) alerts.innerHTML = nextAlerts ? nextAlerts.innerHTML : "";
             if (pushHistory && response.url) {

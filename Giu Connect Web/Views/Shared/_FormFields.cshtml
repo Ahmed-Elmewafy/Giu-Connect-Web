@@ -1,0 +1,50 @@
+@model (string Prefix, List<FormField> Fields)
+@* Renders the inputs of a form described by FormField items (see Models/ActionPage.cs). *@
+@foreach (var f in Model.Fields)
+{
+    var id = $"{Model.Prefix}-{f.Name}";
+    var placeholder = f.Placeholder ?? (f.Required ? null : "Optional");
+    @:<div class="form-field">
+    <label class="form-label" for="@id">@f.Label@(f.Required ? "" : " (optional)")</label>
+    switch (f.Kind)
+    {
+        case "textarea":
+            <textarea name="@f.Name" id="@id" class="form-control mb-2" rows="3" maxlength="@f.MaxLength" placeholder="@placeholder" required="@f.Required">@f.Value</textarea>
+            break;
+        case "number":
+            <input type="number" name="@f.Name" id="@id" class="form-control mb-2" min="@(f.Min ?? "0")" step="1" value="@f.Value" placeholder="@placeholder" required="@f.Required" />
+            break;
+        case "decimal":
+            <input type="number" name="@f.Name" id="@id" class="form-control mb-2" min="@(f.Min ?? "0")" step="0.1" value="@f.Value" placeholder="@placeholder" required="@f.Required" />
+            break;
+        case "date":
+            <input type="date" name="@f.Name" id="@id" class="form-control mb-2" value="@f.Value" required="@f.Required" />
+            break;
+        case "select":
+            <select name="@f.Name" id="@id" class="form-select mb-2" required="@f.Required">
+                <option value="">@(f.Required ? "Select" : "Leave unchanged")</option>
+                @foreach (var o in f.Options ?? Array.Empty<LookupItem>())
+                {
+                    <option value="@o.Id" selected="@(f.Value == o.Id.ToString())">@o.Name</option>
+                }
+            </select>
+            break;
+        case "choice":
+            <select name="@f.Name" id="@id" class="form-select mb-2" required="@f.Required">
+                <option value="">@(f.Required ? "Select" : "Leave unchanged")</option>
+                @foreach (var c in f.Choices ?? Array.Empty<string>())
+                {
+                    <option value="@c" selected="@(f.Value == c)">@c</option>
+                }
+            </select>
+            break;
+        default:
+            <input type="text" name="@f.Name" id="@id" class="form-control mb-2" maxlength="@f.MaxLength" value="@f.Value" placeholder="@placeholder" required="@f.Required" />
+            break;
+    }
+    @if (f.Help != null)
+    {
+        <p class="form-text mt-0 mb-2">@f.Help</p>
+    }
+    @:</div>
+}

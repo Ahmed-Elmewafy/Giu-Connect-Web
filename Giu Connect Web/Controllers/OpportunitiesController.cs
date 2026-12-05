@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -99,8 +100,35 @@ namespace Giu_Connect_Web.Controllers
                     "Could not load the applications", new SqlParameter("@id", oppId.Value));
                 ViewBag.Applications = table;
                 ViewBag.Error = error;
+
+                // GetRemainingCapacity(@opp_id), shown next to the accept and reject buttons
+                var (remaining, remainingError) = await TryScalarAsync("SELECT dbo.GetRemainingCapacity(@id)",
+                    "Could not read the remaining capacity", new SqlParameter("@id", oppId.Value));
+                ViewBag.RemainingCapacity = remainingError ?? remaining?.ToString() ?? "-";
+            }
+            if (appId.HasValue)
+            {
+                ViewBag.AppInterviews = await _context.Interviews.AsNoTracking()
+                    .Where(i => i.AppId == appId)
+                    .OrderBy(i => i.Date).ThenBy(i => i.Time)
+                    .Select(i => new LookupItem(i.InterviewId, "#" + i.InterviewId + " on " + i.Date.ToString() + " at " + i.Time.ToString() + " (" + i.LocationMode + ")"))
+                    .ToListAsync();
+                ViewBag.Interviewers = await _context.Interviewers.AsNoTracking()
+                    .OrderBy(i => i.Person.FullName)
+                    .Select(i => new LookupItem(i.InterviewerId, i.Person.FullName + " (" + i.Role + ")"))
+                    .ToListAsync();
             }
             return View();
+        }
+
+        // AssignInterviewer(@interview_id, @interviewer_id)
+        [HttpPost]
+        public async Task<IActionResult> AssignInterviewer(int oppId, int appId, int interviewId, int interviewerId)
+        {
+            if (Deny(CoordinatorRole) is { } denied) return denied;
+            await RunAsync("AssignInterviewer", "Failed to assign interviewer", "Interviewer assigned.",
+                ("interview_id", interviewId), ("interviewer_id", interviewerId));
+            return RedirectToAction("Applications", new { oppId, appId });
         }
 
         // C4 Selection (b): ScheduleInterview(@app_id, @date, @time, @location_mode)
@@ -134,7 +162,11 @@ namespace Giu_Connect_Web.Controllers
             else if (await CallProcedureAsync("DecideApplication", "Failed to record decision",
                          ("app_id", appId), ("status", status)) is (true, var message))
             {
-                Succeed($"Application #{appId} {status.ToLower()}.", message);
+                // NotifyApplicationStatus(@app_id) tells the student about the decision
+                var notified = await CallProcedureAsync("NotifyApplicationStatus", "The decision was saved, but the student could not be notified",
+                    ("app_id", appId));
+                if (notified.ok)
+                    Succeed($"{message ?? $"Application #{appId} {status.ToLower()}."} The student has been notified.", null);
             }
             return RedirectToAction("Applications", new { oppId, appId });
         }
@@ -167,6 +199,350 @@ namespace Giu_Connect_Web.Controllers
             ViewBag.FillRates = table;
             ViewBag.Error = error;
             return View();
+        }
+
+        public static readonly string[] OpportunityStatuses = { "Open", "Closed", "Cancelled" };
+
+        // Program Coordinator: create mobility programs and set an opportunity's requirements and status.
+        // CreateMobilityProgram, AddOpportunityField, AddOpportunityPrerequisite, AddRequiredSkill,
+        // AddLanguageRequirement, AddRelevantDate and UpdateOpportunityStatus.
+        public async Task<IActionResult> Requirements()
+        {
+            if (Deny(CoordinatorRole) is { } denied) return denied;
+
+            var opportunities = await Lists.Opportunities();
+            var universities = await Lists.Universities();
+            var agreements = await _context.CooperationAgreements.AsNoTracking()
+                .Where(a => a.Status == "Active").OrderBy(a => a.Title)
+                .Select(a => new LookupItem(a.AgreementId, "#" + a.AgreementId + " " + a.Title)).ToListAsync();
+            string? none = opportunities.Count == 0 ? "There are no opportunities yet." : null;
+            FormField Opp() => FormField.Select("oppId", "Opportunity", opportunities);
+
+            return View("ActionPage", new ActionPage
+            {
+                Title = "Mobility Programs & Requirements",
+                Intro = "Create mobility programs, then set what students need for any opportunity: fields, prerequisite courses, skills, language and key dates.",
+                Forms =
+                {
+                    new ActionForm
+                    {
+                        Id = "mobility", Button = "Create mobility program", Action = "CreateMobilityProgram", Submit = "Create program",
+                        Unavailable = universities.Count < 2 ? "At least two universities are needed (sending and host)." : null,
+                        Fields =
+                        {
+                            new("title", "Title") { MaxLength = 200 },
+                            new("description", "Description", "textarea") { MaxLength = 1000 },
+                            new("appOpenDate", "Applications open", "date"),
+                            new("appCloseDate", "Applications close", "date"),
+                            new("capacity", "Capacity", "number") { Min = "1" },
+                            FormField.Choice("locationMode", "Location mode", LocationModes),
+                            FormField.Select("agreementId", "Cooperation agreement", agreements, required: false),
+                            new("mobilityType", "Mobility type") { MaxLength = 50, Placeholder = "Example: Exchange Semester" },
+                            new("duration", "Duration") { MaxLength = 50, Placeholder = "Example: 1 semester" },
+                            FormField.Select("sendingUniId", "Sending university", universities),
+                            FormField.Select("hostUniId", "Host university", universities)
+                        }
+                    },
+                    new ActionForm
+                    {
+                        Id = "field", Button = "Add field", Action = "AddField", Submit = "Add field", Unavailable = none,
+                        Fields = { Opp(), FormField.Select("fieldId", "Field", await Lists.Fields()) }
+                    },
+                    new ActionForm
+                    {
+                        Id = "prereq", Button = "Add prerequisite course", Action = "AddPrerequisite", Submit = "Add course", Unavailable = none,
+                        Fields = { Opp(), FormField.Select("courseId", "Course", await Lists.Courses()) }
+                    },
+                    new ActionForm
+                    {
+                        Id = "skill", Button = "Add required skill", Action = "AddSkill", Submit = "Add skill", Unavailable = none,
+                        Fields = { Opp(), FormField.Select("skillId", "Skill", await Lists.Skills()) }
+                    },
+                    new ActionForm
+                    {
+                        Id = "language", Button = "Add language requirement", Action = "AddLanguage", Submit = "Add requirement", Unavailable = none,
+                        Fields = { Opp(), new("languageReq", "Language requirement") { MaxLength = 50, Placeholder = "Example: English B2" } }
+                    },
+                    new ActionForm
+                    {
+                        Id = "date", Button = "Add relevant date", Action = "AddDate", Submit = "Add date", Unavailable = none,
+                        Fields = { Opp(), new("relevantDate", "Date", "date") }
+                    },
+                    new ActionForm
+                    {
+                        Id = "status", Button = "Change status", Action = "UpdateStatus", Submit = "Change status", Unavailable = none,
+                        Confirm = "Change this opportunity's status?",
+                        Fields = { Opp(), FormField.Choice("status", "New status", OpportunityStatuses) }
+                    }
+                }
+            });
+        }
+
+        // CreateMobilityProgram(@title, @description, @app_open_date, @app_close_date, @capacity, @location_mode,
+        //                       @agreement_id, @mobility_type, @duration, @sending_uni_id, @host_uni_id)
+        [HttpPost]
+        public async Task<IActionResult> CreateMobilityProgram(string title, string description, DateTime? appOpenDate, DateTime? appCloseDate, int capacity,
+            string locationMode, int? agreementId, string mobilityType, string duration, int sendingUniId, int hostUniId)
+        {
+            if (Deny(CoordinatorRole) is { } denied) return denied;
+            if (new[] { title, description, locationMode, mobilityType, duration }.Any(string.IsNullOrWhiteSpace) || appOpenDate == null || appCloseDate == null)
+                Fail("Failed to create mobility program: Please fill in every required field.");
+            else if (sendingUniId == hostUniId)
+                Fail("Failed to create mobility program: The sending and host universities must be different.");
+            else
+                await RunAsync("CreateMobilityProgram", "Failed to create mobility program", $"Mobility program '{title.Trim()}' created.",
+                    ("title", title.Trim()), ("description", description.Trim()), ("app_open_date", appOpenDate.Value.Date),
+                    ("app_close_date", appCloseDate.Value.Date), ("capacity", capacity), ("location_mode", locationMode),
+                    ("agreement_id", agreementId), ("mobility_type", mobilityType.Trim()), ("duration", duration.Trim()),
+                    ("sending_uni_id", sendingUniId), ("host_uni_id", hostUniId));
+            return RedirectToAction("Requirements");
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> AddField(int oppId, int fieldId)
+        {
+            if (Deny(CoordinatorRole) is { } denied) return denied;
+            await RunAsync("AddOpportunityField", "Failed to add field", "Field added to the opportunity.", ("opp_id", oppId), ("field_id", fieldId));
+            return RedirectToAction("Requirements");
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> AddPrerequisite(int oppId, int courseId)
+        {
+            if (Deny(CoordinatorRole) is { } denied) return denied;
+            await RunAsync("AddOpportunityPrerequisite", "Failed to add prerequisite", "Prerequisite course added.", ("opp_id", oppId), ("course_id", courseId));
+            return RedirectToAction("Requirements");
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> AddSkill(int oppId, int skillId)
+        {
+            if (Deny(CoordinatorRole) is { } denied) return denied;
+            await RunAsync("AddRequiredSkill", "Failed to add required skill", "Required skill added.", ("opp_id", oppId), ("skill_id", skillId));
+            return RedirectToAction("Requirements");
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> AddLanguage(int oppId, string languageReq)
+        {
+            if (Deny(CoordinatorRole) is { } denied) return denied;
+            if (Clean(languageReq) == null) Fail("Failed to add language requirement: Enter the requirement.");
+            else await RunAsync("AddLanguageRequirement", "Failed to add language requirement", "Language requirement added.",
+                ("opp_id", oppId), ("language_req", languageReq.Trim()));
+            return RedirectToAction("Requirements");
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> AddDate(int oppId, DateTime? relevantDate)
+        {
+            if (Deny(CoordinatorRole) is { } denied) return denied;
+            if (relevantDate == null) Fail("Failed to add date: Choose a date.");
+            else await RunAsync("AddRelevantDate", "Failed to add date", "Relevant date added.", ("opp_id", oppId), ("relevant_date", relevantDate.Value.Date));
+            return RedirectToAction("Requirements");
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> UpdateStatus(int oppId, string status)
+        {
+            if (Deny(CoordinatorRole) is { } denied) return denied;
+            if (!OpportunityStatuses.Contains(status)) Fail("Failed to change status: Choose a status from the list.");
+            else await RunAsync("UpdateOpportunityStatus", "Failed to change status", $"Opportunity is now {status}.", ("opp_id", oppId), ("status", status));
+            return RedirectToAction("Requirements");
+        }
+
+        // Program Coordinator: follow participations. UpdateMobilityStatus, UpdateProgramParticipation,
+        // RecordCourseEquivalency, DecideCourseEquivalency, LinkFundingToMobility and GetTransferredCredits(@part_id).
+        public async Task<IActionResult> Participations(int? partId)
+        {
+            if (Deny(CoordinatorRole) is { } denied) return denied;
+
+            var mobilities = await Lists.Mobilities();
+            var programs = await Lists.ProgramParticipations();
+            string? noMobility = mobilities.Count == 0 ? "There are no mobility participations yet." : null;
+            FormField Mob() => FormField.Select("partId", "Mobility", mobilities);
+
+            var pending = await _context.CourseEquivalencies.AsNoTracking()
+                .Where(c => c.ApprovalStatus == "Pending")
+                .OrderBy(c => c.PartId)
+                .Select(c => new { c.PartId, c.HostCourseTitle, Student = c.Part.Part.App.Student.Person.FullName })
+                .ToListAsync();
+            var pendingChoices = pending.Select((c, i) => new LookupItem(i, $"#{c.PartId} {c.Student}: {c.HostCourseTitle}")).ToList();
+
+            var facts = new List<(string, string)>();
+            if (partId.HasValue && mobilities.Any(m => m.Id == partId))
+            {
+                var (credits, error) = await TryScalarAsync("SELECT dbo.GetTransferredCredits(@id)",
+                    "Could not read the transferred credits", new SqlParameter("@id", partId.Value));
+                facts.Add(("Approved transferred credits", error ?? (credits == null ? "0" : Convert.ToDecimal(credits).ToString("0.0"))));
+            }
+
+            return View("ActionPage", new ActionPage
+            {
+                Title = "Participations & Credit Transfer",
+                Intro = "Update the status of mobilities and program participations, record and decide course equivalencies, and link funding.",
+                Forms =
+                {
+                    new ActionForm
+                    {
+                        Id = "mobstatus", Button = "Update mobility status", Action = "UpdateMobilityStatus", Submit = "Save status", Unavailable = noMobility,
+                        Help = "Leave a box empty to keep its current value.",
+                        Fields =
+                        {
+                            Mob(),
+                            new("preTravelStatus", "Before travel", "text", false) { MaxLength = 50 },
+                            new("duringStatus", "During the mobility", "text", false) { MaxLength = 50 },
+                            new("postStatus", "After the mobility", "text", false) { MaxLength = 50 },
+                            new("finalOutcome", "Final outcome", "textarea", false) { MaxLength = 300 }
+                        }
+                    },
+                    new ActionForm
+                    {
+                        Id = "progstatus", Button = "Update program participation", Action = "UpdateProgramParticipation", Submit = "Save status",
+                        Unavailable = programs.Count == 0 ? "There are no short program participations yet." : null,
+                        Help = "Leave a box empty to keep its current value.",
+                        Fields =
+                        {
+                            FormField.Select("partId", "Participation", programs),
+                            new("paymentStatus", "Payment", "text", false) { MaxLength = 30 },
+                            new("visaStatus", "Visa", "text", false) { MaxLength = 30 },
+                            new("travelStatus", "Travel", "text", false) { MaxLength = 30 }
+                        }
+                    },
+                    new ActionForm
+                    {
+                        Id = "recordeq", Button = "Record course equivalency", Action = "RecordEquivalency", Submit = "Record equivalency", Unavailable = noMobility,
+                        Fields =
+                        {
+                            Mob(),
+                            new("hostCourseTitle", "Course at the host university") { MaxLength = 150 },
+                            new("hostCredits", "Host credits", "decimal"),
+                            new("transferredCredits", "Credits to transfer", "decimal"),
+                            FormField.Select("giuCourseId", "Equivalent GIU course", await Lists.Courses())
+                        }
+                    },
+                    new ActionForm
+                    {
+                        Id = "decideeq", Button = "Decide course equivalency", Action = "DecideEquivalency", Submit = "Save decision",
+                        Unavailable = pending.Count == 0 ? "There are no course equivalencies waiting for a decision." : null,
+                        Fields = { FormField.Select("pendingIndex", "Course equivalency", pendingChoices), FormField.Choice("approvalStatus", "Decision", new[] { "Approved", "Rejected" }) }
+                    },
+                    new ActionForm
+                    {
+                        Id = "fund", Button = "Link funding", Action = "LinkFunding", Submit = "Link funding", Unavailable = noMobility,
+                        Fields = { Mob(), FormField.Select("fundId", "Funding opportunity", await Lists.FundingOpportunities()) }
+                    }
+                },
+                Reports =
+                {
+                    new ReportSection
+                    {
+                        Id = "credits", Title = "Transferred credits",
+                        Description = "Total credits of the approved course equivalencies of a mobility.",
+                        Unavailable = noMobility,
+                        Fields = { FormField.Select("partId", "Mobility", mobilities, partId) },
+                        Shown = facts.Count > 0, Facts = facts
+                    }
+                }
+            });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> UpdateMobilityStatus(int partId, string? preTravelStatus, string? duringStatus, string? postStatus, string? finalOutcome)
+        {
+            if (Deny(CoordinatorRole) is { } denied) return denied;
+            if (new[] { preTravelStatus, duringStatus, postStatus, finalOutcome }.All(v => Clean(v) == null))
+                Fail("Failed to update mobility: Fill in at least one status.");
+            else await RunAsync("UpdateMobilityStatus", "Failed to update mobility", "Mobility status updated.",
+                ("part_id", partId), ("pre_travel_status", Clean(preTravelStatus)), ("during_status", Clean(duringStatus)),
+                ("post_status", Clean(postStatus)), ("final_outcome", Clean(finalOutcome)));
+            return RedirectToAction("Participations");
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> UpdateProgramParticipation(int partId, string? paymentStatus, string? visaStatus, string? travelStatus)
+        {
+            if (Deny(CoordinatorRole) is { } denied) return denied;
+            if (new[] { paymentStatus, visaStatus, travelStatus }.All(v => Clean(v) == null))
+                Fail("Failed to update participation: Fill in at least one status.");
+            else await RunAsync("UpdateProgramParticipation", "Failed to update participation", "Participation updated.",
+                ("part_id", partId), ("payment_status", Clean(paymentStatus)), ("visa_status", Clean(visaStatus)), ("travel_status", Clean(travelStatus)));
+            return RedirectToAction("Participations");
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> RecordEquivalency(int partId, string hostCourseTitle, decimal hostCredits, decimal transferredCredits, int giuCourseId)
+        {
+            if (Deny(CoordinatorRole) is { } denied) return denied;
+            if (Clean(hostCourseTitle) == null) Fail("Failed to record equivalency: Enter the host course title.");
+            else await RunAsync("RecordCourseEquivalency", "Failed to record equivalency", "Course equivalency recorded.",
+                ("part_id", partId), ("host_course_title", hostCourseTitle.Trim()), ("host_credits", hostCredits),
+                ("transferred_credits", transferredCredits), ("giu_course_id", giuCourseId));
+            return RedirectToAction("Participations", new { partId });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> DecideEquivalency(int pendingIndex, string approvalStatus)
+        {
+            if (Deny(CoordinatorRole) is { } denied) return denied;
+            // The list is rebuilt in the same order as on the page, so the chosen index points at the same record.
+            var pending = await _context.CourseEquivalencies.AsNoTracking()
+                .Where(c => c.ApprovalStatus == "Pending")
+                .OrderBy(c => c.PartId)
+                .Select(c => new { c.PartId, c.HostCourseTitle })
+                .ToListAsync();
+            if (pendingIndex < 0 || pendingIndex >= pending.Count)
+            {
+                Fail("Failed to record decision: That course equivalency is no longer waiting for a decision. Reload the page.");
+                return RedirectToAction("Participations");
+            }
+            var chosen = pending[pendingIndex];
+            await RunAsync("DecideCourseEquivalency", "Failed to record decision", $"Course equivalency {approvalStatus.ToLower()}.",
+                ("part_id", chosen.PartId), ("host_course_title", chosen.HostCourseTitle), ("approval_status", approvalStatus));
+            return RedirectToAction("Participations", new { partId = chosen.PartId });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> LinkFunding(int partId, int fundId)
+        {
+            if (Deny(CoordinatorRole) is { } denied) return denied;
+            await RunAsync("LinkFundingToMobility", "Failed to link funding", "Funding linked to the mobility.", ("fund_id", fundId), ("part_id", partId));
+            return RedirectToAction("Participations");
+        }
+
+        // GetApplicationStatsByType() and NotifyUpcomingDeadlines(@days_ahead)
+        public async Task<IActionResult> Statistics()
+        {
+            if (Deny(CoordinatorRole) is { } denied) return denied;
+
+            var (stats, error) = await TryQueryAsync("SELECT * FROM dbo.GetApplicationStatsByType()", "Could not load the statistics");
+            return View("ActionPage", new ActionPage
+            {
+                Title = "Application Statistics & Reminders",
+                Intro = "See how many applications each kind of opportunity receives, and remind students about deadlines that are coming up.",
+                Forms =
+                {
+                    new ActionForm
+                    {
+                        Id = "remind", Button = "Send deadline reminders", Action = "NotifyDeadlines", Submit = "Send reminders",
+                        Confirm = "Send a reminder to every student concerned?",
+                        Help = "Students get a notification for each opportunity whose applications close within this many days.",
+                        Fields = { new("daysAhead", "Within the next (days)", "number") { Value = "7" } }
+                    }
+                },
+                Reports =
+                {
+                    new ReportSection { Id = "stats", Title = "Applications by opportunity type", Table = stats, Error = error, EmptyMessage = "There are no applications yet." }
+                }
+            });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> NotifyDeadlines(int daysAhead)
+        {
+            if (Deny(CoordinatorRole) is { } denied) return denied;
+            if (daysAhead < 0) Fail("Failed to send reminders: The number of days cannot be negative.");
+            else await RunAsync("NotifyUpcomingDeadlines", "Failed to send reminders", "Reminders sent.", ("days_ahead", daysAhead));
+            return RedirectToAction("Statistics");
         }
 
         // C3 Opportunities (c): Topic Providers submit a thesis topic
