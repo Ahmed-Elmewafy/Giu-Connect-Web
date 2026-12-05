@@ -1,7 +1,7 @@
 @using System.Data
 @using Microsoft.AspNetCore.Http
 @{
-    // Compact welcome and summary card for the dashboard; full details and edits live on Account/Profile.
+    // Compact left-aligned welcome and summary card for the dashboard; full details and edits live on Account/Profile.
     var person = (Person)ViewBag.Person;
     var roles = (Context.Session.GetString("Roles") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
     var roleNames = new Dictionary<string, string>
@@ -13,15 +13,7 @@
         ["TopicProvider"] = "Topic Provider",
         ["Interviewer"] = "Interviewer"
     };
-    var nameParts = person.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-    var firstName = nameParts.FirstOrDefault() ?? "";
-    var initials = nameParts.Length switch
-    {
-        0 => "?",
-        1 => nameParts[0].Substring(0, 1).ToUpper(),
-        _ => (nameParts[0].Substring(0, 1) + nameParts[^1].Substring(0, 1)).ToUpper()
-    };
-    var hasPicture = !string.IsNullOrEmpty(person.ProfilePicture);
+    var firstName = person.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
 
     var isStudent = roles.Contains("Student");
     var profile = ViewBag.Profile as DataTable;
@@ -38,46 +30,32 @@
 }
 
 <section class="admin-welcome profile-welcome" aria-labelledby="home-heading">
-    <div class="profile-welcome-top">
-        <div class="profile-picture-compact" aria-hidden="@(hasPicture ? null : "true")">
-            @if (hasPicture)
-            {
-                <img src="@person.ProfilePicture" alt="Your profile picture" />
-            }
-            else
-            {
-                <span>@initials</span>
-            }
+    <div class="profile-summary-head">
+        <div>
+            <h1 id="home-heading">Welcome, @firstName</h1>
+            <p class="profile-fullname">@person.FullName@(isStudent && row != null ? $" · {Show("Student Number")}" : "")</p>
         </div>
-        <div class="profile-summary">
-            <div class="profile-summary-head">
-                <div>
-                    <h1 id="home-heading">Welcome, @firstName</h1>
-                    <p class="profile-fullname">@person.FullName@(isStudent && row != null ? $" · {Show("Student Number")}" : "")</p>
-                </div>
-                <a class="btn btn-outline-primary btn-compact" asp-controller="Account" asp-action="Profile">Edit profile</a>
-            </div>
-            <dl class="detail-list detail-list-inline">
-                @{
-                    Item("Email", person.Email);
-                    Item("Roles", string.Join(", ", roles.Select(r => roleNames.GetValueOrDefault(r, r))));
-                    if (isStudent && row != null)
-                    {
-                        Item("Program", Show("Program Name"));
-                        Item("Department", Show("Department Name"));
-                        Item("Faculty", Show("Faculty Name"));
-                        Item("Current semester", Show("Current Semester"));
-                        Item("GPA", Show("GPA"));
-                    }
-                    if (company != null)
-                    {
-                        Item("Company", company.CompanyName);
-                        Item("Position", company.Position);
-                    }
-                }
-            </dl>
-        </div>
+        <a class="btn btn-outline-primary btn-compact" asp-controller="Account" asp-action="Profile">Edit profile</a>
     </div>
+
+    <dl class="detail-list detail-list-inline">
+        @{
+            Item("Email", person.Email);
+            Item("Roles", string.Join(", ", roles.Select(r => roleNames.GetValueOrDefault(r, r))));
+            if (isStudent && row != null)
+            {
+                Item("Program", Show("Program Name"));
+                Item("Faculty", Show("Faculty Name"));
+                Item("Semester", Show("Current Semester"));
+                Item("GPA", Show("GPA"));
+            }
+            if (company != null)
+            {
+                Item("Company", company.CompanyName);
+                Item("Position", company.Position);
+            }
+        }
+    </dl>
 
     @if (isStudent && profileError != null)
     {

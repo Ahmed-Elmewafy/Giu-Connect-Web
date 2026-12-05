@@ -69,8 +69,7 @@
     border-bottom: 2px solid var(--giu-orange);
 }
 
-[data-bs-theme="dark"] .profile-picture-large,
-[data-bs-theme="dark"] .profile-picture-compact {
+[data-bs-theme="dark"] .profile-picture-large {
     color: var(--giu-ink);
     background: var(--giu-mist);
 }
@@ -550,13 +549,19 @@ h3 {
 /* Welcome message with the new-messages panel beside it */
 .welcome-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+    grid-template-columns: minmax(0, 1fr) minmax(290px, 350px);
     gap: 1rem;
-    margin-bottom: 2rem;
+    margin-bottom: 1.5rem;
 }
 
 .welcome-row .admin-welcome {
     margin-bottom: 0;
+    padding: 1rem 1.35rem;
+}
+
+.welcome-row .admin-welcome h1 {
+    margin: 0 0 .15rem;
+    font-size: clamp(1.45rem, 2.4vw, 1.95rem);
 }
 
 .welcome-row .profile-welcome + .inbox-panel {
@@ -568,8 +573,8 @@ h3 {
     flex-direction: column;
     align-items: flex-start;
     justify-content: center;
-    gap: .5rem;
-    padding: 1.25rem 1.5rem;
+    gap: .25rem;
+    padding: .9rem 1.2rem;
     border: 1px solid var(--giu-line);
     border-top: 5px solid var(--giu-line);
     background: var(--giu-paper);
@@ -585,18 +590,21 @@ h3 {
     align-items: center;
     gap: .5rem;
     margin: 0;
-    font-size: 1rem;
+    font-size: .95rem;
     letter-spacing: .02em;
+    white-space: nowrap;
 }
 
 .inbox-panel p {
     margin: 0;
     color: var(--giu-muted);
-    font-size: .9rem;
+    font-size: .88rem;
 }
 
 .inbox-panel .btn {
     margin-top: .25rem;
+    min-height: 2.1rem;
+    padding: .35rem .85rem;
 }
 
 .inbox-dot {
@@ -619,58 +627,49 @@ h3 {
     }
 }
 
-/* Compact welcome and profile summary on the dashboard */
+/* Compact left-aligned welcome and profile summary on the dashboard */
 .profile-welcome {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
-}
-
-.profile-welcome-top {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1.5rem;
-    align-items: center;
+    justify-content: center;
+    gap: .6rem;
 }
 
 .profile-summary-head {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
-    gap: .75rem 1.25rem;
-    margin-bottom: .75rem;
+    gap: .5rem 1rem;
+}
+
+.profile-summary-head .btn {
+    min-height: 2.1rem;
+    padding: .35rem .85rem;
 }
 
 .profile-welcome .profile-fullname {
     margin: 0;
     color: var(--giu-muted);
+    font-size: .95rem;
     font-weight: 700;
 }
 
 .profile-welcome .detail-list-inline {
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem 1.35rem;
 }
 
-.profile-picture-compact {
-    display: grid;
+.profile-welcome .detail-list-inline > div {
     flex: 0 0 auto;
-    width: 6rem;
-    height: 6rem;
-    place-items: center;
-    overflow: hidden;
-    border: 3px solid var(--giu-orange);
-    border-radius: 50%;
-    color: var(--giu-paper);
-    background: var(--giu-ink);
-    font-size: 1.9rem;
-    font-weight: 800;
+    white-space: nowrap;
 }
 
-.profile-picture-compact img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+@media (max-width: 575.98px) {
+    .profile-welcome .detail-list-inline > div {
+        white-space: normal;
+    }
 }
 
 /* Dashboard: one button per group of related functions; the group opens right below */
@@ -867,6 +866,47 @@ main[role="main"],
 
 .function-grid > .function-tile:only-child {
     max-width: 440px;
+}
+
+/* Balanced columns per group count so rows never end with a single orphan tile on tablet/desktop */
+@media (min-width: 640px) {
+    .function-grid-2,
+    .function-grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .function-grid-6 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 720px) {
+    .function-grid-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 760px) {
+    .function-grid-5 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 900px) {
+    .function-grid-6 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1100px) {
+    .function-grid-4 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1260px) {
+    .function-grid-5 {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
 }
 
 .function-tile {

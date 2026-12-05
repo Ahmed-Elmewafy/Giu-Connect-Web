@@ -107,7 +107,7 @@
     @foreach (var g in groups)
     {
         <h2 class="section-title">@g.Title</h2>
-        <div class="function-grid">
+        <div class="function-grid function-grid-@g.Items.Length">
             @foreach (var item in g.Items)
             {
                 <a class="function-tile" asp-controller="@item.Controller" asp-action="@item.Action">
