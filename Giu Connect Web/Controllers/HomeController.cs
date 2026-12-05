@@ -26,8 +26,8 @@ namespace Giu_Connect_Web.Controllers
             ViewBag.UnreadCount = count != null && count.Rows.Count > 0 && count.Rows[0][0] is int n ? n : (int?)null;
             ViewBag.UnreadError = error;
 
-            // The dashboard is also the profile page: account details and picture for everyone except
-            // System Admins, plus the student profile (ViewMyProfile) for students.
+            // Compact dashboard summary: account details for everyone except System Admins,
+            // plus headline student/company info. Full details and edits live on Account/Profile.
             if (!IsAdmin())
             {
                 var person = await _context.People.AsNoTracking().FirstOrDefaultAsync(p => p.PersonId == me);
@@ -40,15 +40,6 @@ namespace Giu_Connect_Web.Controllers
                         "Could not load your student profile", new SqlParameter("@id", me));
                     ViewBag.Profile = profile;
                     ViewBag.ProfileError = profileError;
-                    ViewBag.Student = await _context.Students.AsNoTracking().FirstOrDefaultAsync(s => s.PersonId == me);
-                    ViewBag.Courses = await _context.Courses.AsNoTracking().OrderBy(c => c.Code).ToListAsync();
-                    ViewBag.Skills = await _context.Skills.AsNoTracking().OrderBy(s => s.Name).ToListAsync();
-
-                    // ViewMyFields(@person_id) and the student's interests
-                    var (fields, _) = await TryQueryAsync("SELECT * FROM dbo.ViewMyFields(@id)", "Could not load your fields", new SqlParameter("@id", me));
-                    ViewBag.MyFields = fields?.Rows.Cast<DataRow>().Select(r => r[0]?.ToString() ?? "").Where(n => n != "").ToList();
-                    ViewBag.Interests = await _context.StudentInterests.AsNoTracking().Where(i => i.PersonId == me)
-                        .OrderBy(i => i.Interest).Select(i => i.Interest).ToListAsync();
                 }
                 if (HasRole("CompanyRep"))
                 {

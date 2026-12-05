@@ -1,8 +1,7 @@
 @using System.Data
 @using Microsoft.AspNetCore.Http
 @{
-    // Welcome and profile in one place: account details and picture for every user, and the student
-    // profile (Milestone 2 function ViewMyProfile) with its edits for students.
+    // Compact welcome and summary card for the dashboard; full details and edits live on Account/Profile.
     var person = (Person)ViewBag.Person;
     var roles = (Context.Session.GetString("Roles") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
     var roleNames = new Dictionary<string, string>
@@ -27,11 +26,6 @@
     var isStudent = roles.Contains("Student");
     var profile = ViewBag.Profile as DataTable;
     var profileError = ViewBag.ProfileError as string;
-    var student = ViewBag.Student as Student;
-    var courses = ViewBag.Courses as List<Course> ?? new();
-    var skills = ViewBag.Skills as List<Skill> ?? new();
-    var myFields = ViewBag.MyFields as List<string>;
-    var interests = ViewBag.Interests as List<string> ?? new();
     var company = ViewBag.Company as CompanyRep;
     var row = profile != null && profile.Rows.Count > 0 ? profile.Rows[0] : null;
     string Show(string column) => row == null || !profile!.Columns.Contains(column) || row[column] == DBNull.Value
@@ -45,7 +39,7 @@
 
 <section class="admin-welcome profile-welcome" aria-labelledby="home-heading">
     <div class="profile-welcome-top">
-        <div class="profile-picture-large" aria-hidden="@(hasPicture ? null : "true")">
+        <div class="profile-picture-compact" aria-hidden="@(hasPicture ? null : "true")">
             @if (hasPicture)
             {
                 <img src="@person.ProfilePicture" alt="Your profile picture" />
@@ -56,163 +50,41 @@
             }
         </div>
         <div class="profile-summary">
-            <h1 id="home-heading">Welcome, @firstName</h1>
-            <p class="profile-fullname">@person.FullName@(isStudent && row != null ? $" · {Show("Student Number")}" : "")</p>
+            <div class="profile-summary-head">
+                <div>
+                    <h1 id="home-heading">Welcome, @firstName</h1>
+                    <p class="profile-fullname">@person.FullName@(isStudent && row != null ? $" · {Show("Student Number")}" : "")</p>
+                </div>
+                <a class="btn btn-outline-primary btn-compact" asp-controller="Account" asp-action="Profile">Edit profile</a>
+            </div>
             <dl class="detail-list detail-list-inline">
                 @{
                     Item("Email", person.Email);
-                    Item("Phone", person.Phone ?? "-");
                     Item("Roles", string.Join(", ", roles.Select(r => roleNames.GetValueOrDefault(r, r))));
-                }
-            </dl>
-        </div>
-    </div>
-
-    @if (isStudent)
-    {
-        @if (profileError != null)
-        {
-            <div class="alert alert-danger mt-3 mb-0">@profileError</div>
-        }
-        else if (row == null)
-        {
-            <div class="alert alert-danger mt-3 mb-0">Your student profile could not be found. Contact a System Admin.</div>
-        }
-        else
-        {
-            <div class="detail-group">
-                <h3>Studies</h3>
-                <dl class="detail-list detail-list-inline">
-                    @{
+                    if (isStudent && row != null)
+                    {
                         Item("Program", Show("Program Name"));
                         Item("Department", Show("Department Name"));
                         Item("Faculty", Show("Faculty Name"));
                         Item("Current semester", Show("Current Semester"));
                         Item("GPA", Show("GPA"));
-                        Item("Language level", Show("Language Level"));
-                        Item("CV", Show("CV"));
-                        Item("Fields of study", myFields == null ? "-" : myFields.Count == 0 ? "None yet" : string.Join(", ", myFields));
-                        Item("Interests", interests.Count == 0 ? "None yet" : string.Join(", ", interests));
                     }
-                </dl>
-            </div>
-        }
-    }
-
-    @if (company != null)
-    {
-        <div class="detail-group">
-            <h3>Company</h3>
-            <dl class="detail-list detail-list-inline">
-                @{
-                    Item("Company", company.CompanyName);
-                    Item("Sector", company.Sector);
-                    Item("Position", company.Position);
-                    Item("Location", company.Location);
+                    if (company != null)
+                    {
+                        Item("Company", company.CompanyName);
+                        Item("Position", company.Position);
+                    }
                 }
             </dl>
         </div>
+    </div>
+
+    @if (isStudent && profileError != null)
+    {
+        <div class="alert alert-danger mt-2 mb-0">@profileError</div>
     }
-
-    <div class="action-buttons profile-actions">
-        <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#edit-picture" aria-expanded="false" aria-controls="edit-picture">
-            @(hasPicture ? "Change picture" : "Upload picture")
-        </button>
-        @if (hasPicture)
-        {
-            <form asp-controller="Account" asp-action="RemoveProfilePicture" method="post" data-confirm="Remove your profile picture?">
-                <button type="submit" class="btn btn-outline-danger btn-compact">Remove picture</button>
-            </form>
-        }
-        @if (isStudent && row != null)
-        {
-            <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#edit-studies" aria-expanded="false" aria-controls="edit-studies">Update studies</button>
-            <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#edit-course" aria-expanded="false" aria-controls="edit-course">Add completed course</button>
-            <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#edit-skill" aria-expanded="false" aria-controls="edit-skill">Add skill</button>
-            <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#edit-interest" aria-expanded="false" aria-controls="edit-interest">Add interest</button>
-        }
-        @if (company != null)
-        {
-            <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#edit-company" aria-expanded="false" aria-controls="edit-company">Update company</button>
-        }
-    </div>
-
-    <div id="profile-edits">
-        <div class="collapse action-panel" id="edit-picture" data-bs-parent="#profile-edits">
-            <form asp-controller="Account" asp-action="UploadProfilePicture" method="post" enctype="multipart/form-data" data-confirm="Upload this picture as your profile picture?">
-                <label class="form-label" for="picture-file">Profile picture</label>
-                <input type="file" name="picture" id="picture-file" class="form-control mb-2" accept=".jpg,.jpeg,.png,.webp,.gif,image/*" required />
-                <p class="form-text mt-0 mb-3">JPG, PNG, WEBP or GIF, up to 2 MB.</p>
-                <button type="submit" class="btn btn-primary btn-compact">Upload</button>
-            </form>
-        </div>
-
-        @if (isStudent && row != null)
-        {
-            <div class="collapse action-panel" id="edit-studies" data-bs-parent="#profile-edits">
-                <form asp-controller="Student" asp-action="UpdateProfile" method="post" data-confirm="Save the changes to your studies?">
-                    <label class="form-label" for="semester">Current semester</label>
-                    <input type="number" min="1" name="currentSemester" id="semester" class="form-control mb-2" value="@student?.CurrentSemester" required />
-                    <label class="form-label" for="language">Language level</label>
-                    <input type="text" name="languageLevel" id="language" class="form-control mb-2" maxlength="30" value="@student?.LanguageLevel" placeholder="Example: B2" required />
-                    <label class="form-label" for="cv">CV</label>
-                    <input type="text" name="cv" id="cv" class="form-control mb-3" maxlength="300" value="@student?.Cv" placeholder="Link to your CV" required />
-                    <button type="submit" class="btn btn-primary btn-compact">Save changes</button>
-                </form>
-            </div>
-
-            <div class="collapse action-panel" id="edit-course" data-bs-parent="#profile-edits">
-                <form asp-controller="Student" asp-action="AddCompletedCourse" method="post" data-confirm="Record this course as completed?">
-                    <label class="form-label" for="course">Course</label>
-                    <select name="courseId" id="course" class="form-select mb-3" required>
-                        <option value="">Select a course</option>
-                        @foreach (var c in courses)
-                        {
-                            <option value="@c.CourseId">@c.Code - @c.Title</option>
-                        }
-                    </select>
-                    <button type="submit" class="btn btn-primary btn-compact">Record course</button>
-                </form>
-            </div>
-
-            <div class="collapse action-panel" id="edit-skill" data-bs-parent="#profile-edits">
-                <form asp-controller="Student" asp-action="AddSkill" method="post" data-confirm="Add this skill to your profile?">
-                    <label class="form-label" for="skill">Skill</label>
-                    <select name="skillId" id="skill" class="form-select mb-3" required>
-                        <option value="">Select a skill</option>
-                        @foreach (var s in skills)
-                        {
-                            <option value="@s.SkillId">@s.Name@(string.IsNullOrEmpty(s.Category) ? "" : $" ({s.Category})")</option>
-                        }
-                    </select>
-                    <button type="submit" class="btn btn-primary btn-compact">Add skill</button>
-                </form>
-            </div>
-
-            <div class="collapse action-panel" id="edit-interest" data-bs-parent="#profile-edits">
-                <form asp-controller="Student" asp-action="AddInterest" method="post" data-confirm="Add this interest to your profile?">
-                    <label class="form-label" for="interest">Interest</label>
-                    <input type="text" name="interest" id="interest" class="form-control mb-3" maxlength="100" placeholder="Example: Machine learning" required />
-                    <button type="submit" class="btn btn-primary btn-compact">Add interest</button>
-                </form>
-            </div>
-        }
-
-        @if (company != null)
-        {
-            <div class="collapse action-panel" id="edit-company" data-bs-parent="#profile-edits">
-                <form asp-controller="Company" asp-action="UpdateProfile" method="post" data-confirm="Save the changes to your company details?">
-                    <label class="form-label" for="company-name">Company name</label>
-                    <input type="text" name="companyName" id="company-name" class="form-control mb-2" maxlength="150" value="@company.CompanyName" required />
-                    <label class="form-label" for="company-sector">Sector</label>
-                    <input type="text" name="sector" id="company-sector" class="form-control mb-2" maxlength="100" value="@company.Sector" required />
-                    <label class="form-label" for="company-position">Your position</label>
-                    <input type="text" name="position" id="company-position" class="form-control mb-2" maxlength="100" value="@company.Position" required />
-                    <label class="form-label" for="company-location">Location</label>
-                    <input type="text" name="location" id="company-location" class="form-control mb-3" maxlength="150" value="@company.Location" required />
-                    <button type="submit" class="btn btn-primary btn-compact">Save changes</button>
-                </form>
-            </div>
-        }
-    </div>
+    else if (isStudent && row == null)
+    {
+        <div class="alert alert-danger mt-2 mb-0">Your student profile could not be found. Contact a System Admin.</div>
+    }
 </section>

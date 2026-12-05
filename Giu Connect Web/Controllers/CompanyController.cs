@@ -17,7 +17,7 @@ namespace Giu_Connect_Web.Controllers
         }
 
         // UpdateCompanyProfile(@person_id, @company_name, @sector, @position, @location).
-        // The form is on the dashboard, next to the rest of the profile.
+        // The form is on the profile edit page.
         [HttpPost]
         public async Task<IActionResult> UpdateProfile(string companyName, string sector, string position, string location)
         {
@@ -28,7 +28,7 @@ namespace Giu_Connect_Web.Controllers
                 await RunAsync("UpdateCompanyProfile", "Failed to update company profile", "Company profile updated.",
                     ("person_id", CurrentPersonId), ("company_name", companyName.Trim()), ("sector", sector.Trim()),
                     ("position", position.Trim()), ("location", location.Trim()));
-            return RedirectToAction("Index", "Home");
+            return RedirectToAction("Profile", "Account");
         }
 
         // ViewMyPlacements(@rep_id), OfferPlacement, ClosePlacement, and for a chosen placement

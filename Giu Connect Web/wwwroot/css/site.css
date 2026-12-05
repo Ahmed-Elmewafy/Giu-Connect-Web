@@ -69,7 +69,8 @@
     border-bottom: 2px solid var(--giu-orange);
 }
 
-[data-bs-theme="dark"] .profile-picture-large {
+[data-bs-theme="dark"] .profile-picture-large,
+[data-bs-theme="dark"] .profile-picture-compact {
     color: var(--giu-ink);
     background: var(--giu-mist);
 }
@@ -610,39 +611,54 @@ h3 {
     }
 }
 
-/* Welcome and profile in one card */
+/* Compact welcome and profile summary on the dashboard */
 .profile-welcome {
     display: flex;
     flex-direction: column;
-    gap: 1.25rem;
+    gap: 1rem;
 }
 
 .profile-welcome-top {
     display: flex;
     flex-wrap: wrap;
-    gap: 2rem;
+    gap: 1.5rem;
     align-items: center;
 }
 
+.profile-summary-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: .75rem 1.25rem;
+    margin-bottom: .75rem;
+}
+
 .profile-welcome .profile-fullname {
-    margin: 0 0 1rem;
+    margin: 0;
     color: var(--giu-muted);
     font-weight: 700;
 }
 
-.profile-welcome .detail-group {
-    margin: 0;
-    padding-top: 1.25rem;
-    border-top: 1px solid var(--giu-line);
+.profile-picture-compact {
+    display: grid;
+    flex: 0 0 auto;
+    width: 6rem;
+    height: 6rem;
+    place-items: center;
+    overflow: hidden;
+    border: 3px solid var(--giu-orange);
+    border-radius: 50%;
+    color: var(--giu-paper);
+    background: var(--giu-ink);
+    font-size: 1.9rem;
+    font-weight: 800;
 }
 
-.profile-welcome .profile-actions {
-    padding-top: 1.25rem;
-    border-top: 1px solid var(--giu-line);
-}
-
-.profile-welcome .action-panel > form {
-    background: var(--giu-paper);
+.profile-picture-compact img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 /* Dashboard: one button per group of related functions; the group opens right below */

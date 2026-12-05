@@ -5,8 +5,7 @@
     var fullName = Context.Session.GetString("FullName") ?? "";
     var firstName = fullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
 
-    // Related functions are grouped behind one button each. Opening a group shows its functions
-    // right below, so the user does not have to go through extra pages.
+    // Related functions are grouped under section headings directly on the dashboard.
     var groups = new List<DashboardGroup>();
 
     if (roles.Contains("SystemAdmin"))
@@ -105,35 +104,17 @@
 
 @if (groups.Count > 0)
 {
-    <h2 class="section-title">What would you like to do?</h2>
-    <div class="function-groups" id="dashboard-groups">
+    @foreach (var g in groups)
+    {
+        <h2 class="section-title">@g.Title</h2>
         <div class="function-grid">
-            @foreach (var g in groups)
+            @foreach (var item in g.Items)
             {
-                <button type="button" class="function-tile group-toggle collapsed" data-bs-toggle="collapse" data-bs-target="#group-@g.Id"
-                        aria-expanded="false" aria-controls="group-@g.Id">
-                    <strong>@g.Title</strong>
-                    <span>@g.Summary</span>
-                    <span class="group-count">@g.Items.Length @(g.Items.Length == 1 ? "function" : "functions")</span>
-                </button>
+                <a class="function-tile" asp-controller="@item.Controller" asp-action="@item.Action">
+                    <strong>@item.Title</strong>
+                    <span>@item.Description</span>
+                </a>
             }
         </div>
-        @foreach (var g in groups)
-        {
-            <div class="collapse group-panel" id="group-@g.Id" data-bs-parent="#dashboard-groups">
-                <div class="group-panel-inner">
-                    <h3>@g.Title</h3>
-                    <div class="function-grid">
-                        @foreach (var item in g.Items)
-                        {
-                            <a class="function-tile" asp-controller="@item.Controller" asp-action="@item.Action">
-                                <strong>@item.Title</strong>
-                                <span>@item.Description</span>
-                            </a>
-                        }
-                    </div>
-                </div>
-            </div>
-        }
-    </div>
+    }
 }

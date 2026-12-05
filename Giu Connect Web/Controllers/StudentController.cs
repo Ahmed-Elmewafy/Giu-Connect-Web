@@ -16,8 +16,8 @@ namespace Giu_Connect_Web.Controllers
         {
         }
 
-        // C1 Student Profiles (a): the profile (ViewMyProfile) is shown on the dashboard, next to the welcome.
-        public IActionResult Profile() => RedirectToAction("Index", "Home");
+        // C1 Student Profiles (a): the full profile and edit page lives at /Account/Profile.
+        public IActionResult Profile() => RedirectToAction("Profile", "Account");
 
         // C1 Student Profiles (b): UpdateStudentProfile(@person_id, @current_semester, @language_level, @cv)
         [HttpPost]
@@ -28,7 +28,7 @@ namespace Giu_Connect_Web.Controllers
             if (currentSemester <= 0 || string.IsNullOrWhiteSpace(languageLevel) || string.IsNullOrWhiteSpace(cv))
             {
                 Fail("Failed to update profile: Current semester must be greater than 0, and language level and CV cannot be empty.");
-                return RedirectToAction("Index", "Home");
+                return RedirectToAction("Profile", "Account");
             }
 
             if (await CallProcedureAsync("UpdateStudentProfile", "Failed to update profile",
@@ -36,7 +36,7 @@ namespace Giu_Connect_Web.Controllers
             {
                 Succeed("Your profile was updated.", message);
             }
-            return RedirectToAction("Index", "Home");
+            return RedirectToAction("Profile", "Account");
         }
 
         // C1 Student Profiles (c): AddCompletedCourse(@student_id, @course_id)
@@ -50,7 +50,7 @@ namespace Giu_Connect_Web.Controllers
             {
                 Succeed("Course recorded as completed.", message);
             }
-            return RedirectToAction("Index", "Home");
+            return RedirectToAction("Profile", "Account");
         }
 
         // C1 Student Profiles (d): AddMySkill(@student_id, @skill_id)
@@ -64,7 +64,7 @@ namespace Giu_Connect_Web.Controllers
             {
                 Succeed("Skill added to your profile.", message);
             }
-            return RedirectToAction("Index", "Home");
+            return RedirectToAction("Profile", "Account");
         }
 
         // Location modes allowed by the Opportunity table, used by the location filter.
@@ -295,7 +295,7 @@ namespace Giu_Connect_Web.Controllers
             return RedirectToAction("Applications");
         }
 
-        // AddInterest(@person_id, @interest). The form is on the dashboard, next to the rest of the profile.
+        // AddInterest(@person_id, @interest). The form is on the profile edit page.
         [HttpPost]
         public async Task<IActionResult> AddInterest(string interest)
         {
@@ -303,7 +303,7 @@ namespace Giu_Connect_Web.Controllers
             if (Clean(interest) == null) Fail("Failed to add interest: Enter an interest.");
             else await RunAsync("AddInterest", "Failed to add interest", "Interest added to your profile.",
                 ("person_id", CurrentPersonId), ("interest", interest.Trim()));
-            return RedirectToAction("Index", "Home");
+            return RedirectToAction("Profile", "Account");
         }
 
         // RecommendThesisTopics(@student_id)

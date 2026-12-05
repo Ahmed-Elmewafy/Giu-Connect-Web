@@ -1,17 +1,17 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.Data;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Giu_Connect_Web.Models; // Check your Models folder namespace
 
 namespace Giu_Connect_Web.Controllers
 {
-    public class AccountController : Controller
+    public class AccountController : PortalController
     {
-        private readonly GiuConnectContext _context;
         private readonly IWebHostEnvironment _env;
 
-        public AccountController(GiuConnectContext context, IWebHostEnvironment env)
+        public AccountController(GiuConnectContext context, IWebHostEnvironment env) : base(context)
         {
-            _context = context;
             _env = env;
         }
 
@@ -140,12 +140,40 @@ namespace Giu_Connect_Web.Controllers
             TempData["Success"] = "Password created successfully! You can now log in with your new password.";
             return RedirectToAction("Login");
         }
-        private bool IsSignedInAdmin() =>
-            (HttpContext.Session.GetString("Roles") ?? "").Split(',').Contains("SystemAdmin");
-
-        // GET: /Account/Profile - the profile and picture now live on the dashboard
+        // GET: /Account/Profile
         [HttpGet]
-        public IActionResult Profile() => RedirectToAction("Index", "Home");
+        public async Task<IActionResult> Profile()
+        {
+            if (CurrentPersonId is not int me) return RedirectToAction("Login");
+            if (IsAdmin()) return RedirectToAction("Index", "Home");
+
+            var person = await _context.People.AsNoTracking().FirstOrDefaultAsync(p => p.PersonId == me);
+            if (person == null) return RedirectToAction("Logout");
+            ViewBag.Person = person;
+
+            if (HasRole("Student"))
+            {
+                var (profile, profileError) = await TryQueryAsync("SELECT * FROM dbo.ViewMyProfile(@id)",
+                    "Could not load your student profile", new SqlParameter("@id", me));
+                ViewBag.Profile = profile;
+                ViewBag.ProfileError = profileError;
+                ViewBag.Student = await _context.Students.AsNoTracking().FirstOrDefaultAsync(s => s.PersonId == me);
+                ViewBag.Courses = await _context.Courses.AsNoTracking().OrderBy(c => c.Code).ToListAsync();
+                ViewBag.Skills = await _context.Skills.AsNoTracking().OrderBy(s => s.Name).ToListAsync();
+
+                // ViewMyFields(@person_id) and the student's interests
+                var (fields, _) = await TryQueryAsync("SELECT * FROM dbo.ViewMyFields(@id)", "Could not load your fields", new SqlParameter("@id", me));
+                ViewBag.MyFields = fields?.Rows.Cast<DataRow>().Select(r => r[0]?.ToString() ?? "").Where(n => n != "").ToList();
+                ViewBag.Interests = await _context.StudentInterests.AsNoTracking().Where(i => i.PersonId == me)
+                    .OrderBy(i => i.Interest).Select(i => i.Interest).ToListAsync();
+            }
+            if (HasRole("CompanyRep"))
+            {
+                ViewBag.Company = await _context.CompanyReps.AsNoTracking().FirstOrDefaultAsync(c => c.PersonId == me);
+            }
+
+            return View();
+        }
 
         private static readonly string[] AllowedImageTypes = { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
         private const long MaxImageBytes = 2 * 1024 * 1024;
@@ -156,24 +184,24 @@ namespace Giu_Connect_Web.Controllers
         {
             int? personId = HttpContext.Session.GetInt32("PersonId");
             if (personId == null) return RedirectToAction("Login");
-            if (IsSignedInAdmin()) return RedirectToAction("Index", "Home");
+            if (IsAdmin()) return RedirectToAction("Index", "Home");
 
             if (picture == null || picture.Length == 0)
             {
                 TempData["Error"] = "Upload failed: Please choose an image file first.";
-                return RedirectToAction("Index", "Home");
+                return RedirectToAction("Profile");
             }
 
             string extension = Path.GetExtension(picture.FileName).ToLowerInvariant();
             if (!AllowedImageTypes.Contains(extension) || !picture.ContentType.StartsWith("image/"))
             {
                 TempData["Error"] = "Upload failed: The file must be a JPG, PNG, WEBP or GIF image.";
-                return RedirectToAction("Index", "Home");
+                return RedirectToAction("Profile");
             }
             if (picture.Length > MaxImageBytes)
             {
                 TempData["Error"] = "Upload failed: The image is larger than 2 MB. Choose a smaller image.";
-                return RedirectToAction("Index", "Home");
+                return RedirectToAction("Profile");
             }
 
             var person = await _context.People.FindAsync(personId.Value);
@@ -201,7 +229,7 @@ namespace Giu_Connect_Web.Controllers
             HttpContext.Session.SetString("ProfilePic", url);
 
             TempData["Success"] = "Profile picture updated successfully.";
-            return RedirectToAction("Index", "Home");
+            return RedirectToAction("Profile");
         }
 
         // POST: /Account/RemoveProfilePicture (Bonus)
@@ -210,14 +238,14 @@ namespace Giu_Connect_Web.Controllers
         {
             int? personId = HttpContext.Session.GetInt32("PersonId");
             if (personId == null) return RedirectToAction("Login");
-            if (IsSignedInAdmin()) return RedirectToAction("Index", "Home");
+            if (IsAdmin()) return RedirectToAction("Index", "Home");
 
             var person = await _context.People.FindAsync(personId.Value);
             if (person == null) return RedirectToAction("Logout");
             if (string.IsNullOrEmpty(person.ProfilePicture))
             {
                 TempData["Error"] = "There is no profile picture to remove.";
-                return RedirectToAction("Index", "Home");
+                return RedirectToAction("Profile");
             }
 
             if (person.ProfilePicture.StartsWith("/uploads/"))
@@ -230,7 +258,7 @@ namespace Giu_Connect_Web.Controllers
             HttpContext.Session.SetString("ProfilePic", "");
 
             TempData["Success"] = "Profile picture removed.";
-            return RedirectToAction("Index", "Home");
+            return RedirectToAction("Profile");
         }
 
         // GET: /Account/Logout
