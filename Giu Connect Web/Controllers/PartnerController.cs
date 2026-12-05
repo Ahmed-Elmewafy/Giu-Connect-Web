@@ -69,6 +69,11 @@ namespace Giu_Connect_Web.Controllers
                 Fail("Failed to request visit: Purpose, start date and end date are required.");
                 return RedirectToAction("Visits");
             }
+            if (endDate < startDate)
+            {
+                Fail("Failed to request visit: The end date must be on or after the start date.");
+                return RedirectToAction("Visits");
+            }
 
             if (await CallProcedureAsync("RequestVisit", "Failed to request visit",
                     ("partner_prof_id", CurrentPersonId), ("agreement_id", agreementId), ("host_faculty_id", hostFacultyId),

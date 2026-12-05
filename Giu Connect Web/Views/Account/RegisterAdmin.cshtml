@@ -8,19 +8,19 @@
     <form asp-action="RegisterAdmin" method="post">
         <div class="mb-3">
             <label class="form-label" for="register-name">Full Name</label>
-            <input type="text" name="fullName" id="register-name" class="form-control" autocomplete="name" required />
+            <input type="text" name="fullName" id="register-name" class="form-control" maxlength="150" autocomplete="name" required />
         </div>
         <div class="mb-3">
             <label class="form-label" for="register-email">Email</label>
-            <input type="email" name="email" id="register-email" class="form-control" autocomplete="email" required />
+            <input type="email" name="email" id="register-email" class="form-control" maxlength="150" autocomplete="email" required />
         </div>
         <div class="mb-3">
             <label class="form-label" for="register-phone">Phone</label>
-            <input type="text" name="phone" id="register-phone" class="form-control" autocomplete="tel" required />
+            <input type="text" name="phone" id="register-phone" class="form-control" maxlength="30" autocomplete="tel" required />
         </div>
         <div class="mb-3">
             <label class="form-label" for="register-password">Password</label>
-            <input type="password" name="password" id="register-password" class="form-control" autocomplete="new-password" required />
+            <input type="password" name="password" id="register-password" class="form-control" maxlength="255" autocomplete="new-password" required />
         </div>
         <button type="submit" class="btn btn-success w-100">Create Admin Account</button>
     </form>

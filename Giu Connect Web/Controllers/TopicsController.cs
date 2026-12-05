@@ -88,6 +88,7 @@ namespace Giu_Connect_Web.Controllers
             if (Deny(Role) is { } denied) return denied;
             if (!await OwnsTopic(oppId)) Fail("Failed to update topic: Choose one of your own thesis topics.");
             else if (Clean(description) == null || appCloseDate == null) Fail("Failed to update topic: Description and closing date are required.");
+            else if (capacity <= 0) Fail("Failed to update topic: Capacity must be greater than 0.");
             else await RunAsync("UpdateThesisTopic", "Failed to update topic", "Thesis topic updated.",
                 ("opp_id", oppId), ("description", description.Trim()), ("capacity", capacity), ("app_close_date", appCloseDate.Value.Date));
             return RedirectToAction("Index");

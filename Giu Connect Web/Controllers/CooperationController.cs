@@ -59,6 +59,11 @@ namespace Giu_Connect_Web.Controllers
                 Fail("Failed to create agreement: The end date must be on or after the start date.");
                 return RedirectToAction("Agreements");
             }
+            if (seatQuota <= 0)
+            {
+                Fail("Failed to create agreement: Seat quota must be greater than 0.");
+                return RedirectToAction("Agreements");
+            }
 
             if (await CallProcedureAsync("CreateMobilityAgreement", "Failed to create agreement",
                     ("title", title.Trim()), ("scope", scope.Trim()), ("start_date", startDate.Value.Date), ("end_date", endDate.Value.Date),
@@ -168,11 +173,16 @@ namespace Giu_Connect_Web.Controllers
                 Fail("Failed to schedule visit: Purpose, start date and end date are required.");
                 return RedirectToAction("Visits");
             }
+            if (endDate < startDate)
+            {
+                Fail("Failed to schedule visit: The end date must be on or after the start date.");
+                return RedirectToAction("Visits");
+            }
 
             if (await CallProcedureAsync("ScheduleProfessorVisit", "Failed to schedule visit",
                     ("partner_prof_id", partnerProfId), ("host_faculty_id", hostFacultyId), ("coordinator_id", CurrentPersonId),
                     ("agreement_id", agreementId), ("start_date", startDate.Value.Date), ("end_date", endDate.Value.Date),
-                    ("purpose", purpose.Trim()), ("travel_arr", travelArr), ("accommodation_arr", accommodationArr)) is (true, var message))
+                    ("purpose", purpose.Trim()), ("travel_arr", Clean(travelArr)), ("accommodation_arr", Clean(accommodationArr))) is (true, var message))
             {
                 Succeed("Professor visit scheduled.", message);
             }
@@ -181,19 +191,24 @@ namespace Giu_Connect_Web.Controllers
 
         // C2 Professor Visits (b): AddAgendaItem(@visit_id, @activity_type, @title, @date_time, @location, @audience)
         [HttpPost]
-        public async Task<IActionResult> AddAgendaItem(int visitId, string activityType, string title, DateTime? dateTime, string location, string audience)
+        public async Task<IActionResult> AddAgendaItem(int visitId, string activityType, string title, DateTime? dateTime, string? location, string? audience)
         {
             if (Deny(Role) is { } denied) return denied;
 
-            if (new[] { activityType, title, location, audience }.Any(string.IsNullOrWhiteSpace) || dateTime == null)
+            if (string.IsNullOrWhiteSpace(activityType) || string.IsNullOrWhiteSpace(title) || dateTime == null)
             {
-                Fail("Failed to add agenda item: Please fill in every field.");
+                Fail("Failed to add agenda item: Activity type, title and date/time are required.");
+                return RedirectToAction("Visits");
+            }
+            if (!ActivityTypes.Contains(activityType))
+            {
+                Fail("Failed to add agenda item: Choose a valid activity type from the list.");
                 return RedirectToAction("Visits");
             }
 
             if (await CallProcedureAsync("AddAgendaItem", "Failed to add agenda item",
                     ("visit_id", visitId), ("activity_type", activityType), ("title", title.Trim()), ("date_time", dateTime.Value),
-                    ("location", location.Trim()), ("audience", audience.Trim())) is (true, var message))
+                    ("location", Clean(location)), ("audience", Clean(audience))) is (true, var message))
             {
                 Succeed("Agenda item added.", message);
             }

@@ -149,9 +149,9 @@
                                 <input type="hidden" name="personId" value="@selected.PersonId" />
                                 <input type="hidden" name="role" value="@role" />
                                 <label class="form-label" for="contact-email">Email</label>
-                                <input type="email" name="email" id="contact-email" class="form-control mb-2" value="@selected.Email" required />
+                                <input type="email" name="email" id="contact-email" class="form-control mb-2" maxlength="150" value="@selected.Email" required />
                                 <label class="form-label" for="contact-phone">Phone</label>
-                                <input type="text" name="phone" id="contact-phone" class="form-control mb-3" value="@selected.Phone" required />
+                                <input type="text" name="phone" id="contact-phone" class="form-control mb-3" maxlength="30" value="@selected.Phone" required />
                                 <button type="submit" class="btn btn-primary btn-compact">Update contact</button>
                             </form>
                         </div>

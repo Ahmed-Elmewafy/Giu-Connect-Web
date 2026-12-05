@@ -60,6 +60,21 @@ namespace Giu_Connect_Web.Controllers
                 Fail("Failed to create short program: Please fill in every required field.");
                 return RedirectToAction("Index");
             }
+            if (!LocationModes.Contains(locationMode))
+            {
+                Fail("Failed to create short program: Choose a valid location mode from the list.");
+                return RedirectToAction("Index");
+            }
+            if (appCloseDate < appOpenDate)
+            {
+                Fail("Failed to create short program: The closing date must be on or after the opening date.");
+                return RedirectToAction("Index");
+            }
+            if (capacity <= 0)
+            {
+                Fail("Failed to create short program: Capacity must be greater than 0.");
+                return RedirectToAction("Index");
+            }
 
             if (await CallProcedureAsync("CreateShortProgram", "Failed to create short program",
                     ("title", title.Trim()), ("description", description.Trim()), ("app_open_date", appOpenDate.Value.Date),
@@ -181,6 +196,10 @@ namespace Giu_Connect_Web.Controllers
             {
                 Fail("Failed to create participation: Start and end dates are required.");
             }
+            else if (endDate < startDate)
+            {
+                Fail("Failed to create participation: The end date must be on or after the start date.");
+            }
             else if (await CallProcedureAsync("CreateParticipation", "Failed to create participation",
                          ("app_id", appId), ("start_date", startDate.Value.Date), ("end_date", endDate.Value.Date)) is (true, var message))
             {
@@ -287,6 +306,12 @@ namespace Giu_Connect_Web.Controllers
             if (Deny(CoordinatorRole) is { } denied) return denied;
             if (new[] { title, description, locationMode, mobilityType, duration }.Any(string.IsNullOrWhiteSpace) || appOpenDate == null || appCloseDate == null)
                 Fail("Failed to create mobility program: Please fill in every required field.");
+            else if (!LocationModes.Contains(locationMode))
+                Fail("Failed to create mobility program: Choose a valid location mode from the list.");
+            else if (appCloseDate < appOpenDate)
+                Fail("Failed to create mobility program: The closing date must be on or after the opening date.");
+            else if (capacity <= 0)
+                Fail("Failed to create mobility program: Capacity must be greater than 0.");
             else if (sendingUniId == hostUniId)
                 Fail("Failed to create mobility program: The sending and host universities must be different.");
             else
@@ -415,7 +440,7 @@ namespace Giu_Connect_Web.Controllers
                         {
                             Mob(),
                             new("hostCourseTitle", "Course at the host university") { MaxLength = 150 },
-                            new("hostCredits", "Host credits", "decimal"),
+                            new("hostCredits", "Host credits", "decimal") { Min = "0.1" },
                             new("transferredCredits", "Credits to transfer", "decimal"),
                             FormField.Select("giuCourseId", "Equivalent GIU course", await Lists.Courses())
                         }
@@ -474,6 +499,8 @@ namespace Giu_Connect_Web.Controllers
         {
             if (Deny(CoordinatorRole) is { } denied) return denied;
             if (Clean(hostCourseTitle) == null) Fail("Failed to record equivalency: Enter the host course title.");
+            else if (hostCredits <= 0) Fail("Failed to record equivalency: Host credits must be greater than 0.");
+            else if (transferredCredits < 0 || transferredCredits > hostCredits) Fail("Failed to record equivalency: Transferred credits must be between 0 and host credits.");
             else await RunAsync("RecordCourseEquivalency", "Failed to record equivalency", "Course equivalency recorded.",
                 ("part_id", partId), ("host_course_title", hostCourseTitle.Trim()), ("host_credits", hostCredits),
                 ("transferred_credits", transferredCredits), ("giu_course_id", giuCourseId));
@@ -493,6 +520,11 @@ namespace Giu_Connect_Web.Controllers
             if (pendingIndex < 0 || pendingIndex >= pending.Count)
             {
                 Fail("Failed to record decision: That course equivalency is no longer waiting for a decision. Reload the page.");
+                return RedirectToAction("Participations");
+            }
+            if (approvalStatus != "Approved" && approvalStatus != "Rejected")
+            {
+                Fail("Failed to record decision: Choose Approved or Rejected.");
                 return RedirectToAction("Participations");
             }
             var chosen = pending[pendingIndex];
@@ -574,6 +606,21 @@ namespace Giu_Connect_Web.Controllers
             if (new[] { title, description, expectedOutcomes, locationMode }.Any(string.IsNullOrWhiteSpace) || appOpenDate == null || appCloseDate == null)
             {
                 Fail("Failed to submit topic: Please fill in every required field.");
+                return RedirectToAction("SubmitTopic");
+            }
+            if (!LocationModes.Contains(locationMode))
+            {
+                Fail("Failed to submit topic: Choose a valid location mode from the list.");
+                return RedirectToAction("SubmitTopic");
+            }
+            if (appCloseDate < appOpenDate)
+            {
+                Fail("Failed to submit topic: The closing date must be on or after the opening date.");
+                return RedirectToAction("SubmitTopic");
+            }
+            if (capacity <= 0)
+            {
+                Fail("Failed to submit topic: Capacity must be greater than 0.");
                 return RedirectToAction("SubmitTopic");
             }
 

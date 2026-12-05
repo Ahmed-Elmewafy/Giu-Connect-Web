@@ -21,18 +21,18 @@ namespace Giu_Connect_Web.Controllers
 
         // C1 Student Profiles (b): UpdateStudentProfile(@person_id, @current_semester, @language_level, @cv)
         [HttpPost]
-        public async Task<IActionResult> UpdateProfile(int currentSemester, string languageLevel, string cv)
+        public async Task<IActionResult> UpdateProfile(int currentSemester, string languageLevel, string? cv)
         {
             if (Deny("Student") is { } denied) return denied;
 
-            if (currentSemester <= 0 || string.IsNullOrWhiteSpace(languageLevel) || string.IsNullOrWhiteSpace(cv))
+            if (currentSemester <= 0 || string.IsNullOrWhiteSpace(languageLevel))
             {
-                Fail("Failed to update profile: Current semester must be greater than 0, and language level and CV cannot be empty.");
+                Fail("Failed to update profile: Current semester must be greater than 0, and language level cannot be empty.");
                 return RedirectToAction("Profile", "Account");
             }
 
             if (await CallProcedureAsync("UpdateStudentProfile", "Failed to update profile",
-                    ("person_id", CurrentPersonId), ("current_semester", currentSemester), ("language_level", languageLevel.Trim()), ("cv", cv.Trim())) is (true, var message))
+                    ("person_id", CurrentPersonId), ("current_semester", currentSemester), ("language_level", languageLevel.Trim()), ("cv", Clean(cv))) is (true, var message))
             {
                 Succeed("Your profile was updated.", message);
             }

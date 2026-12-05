@@ -18,6 +18,10 @@ namespace Giu_Connect_Web.Controllers
             ["SystemAdmin"] = "System Admins"
         };
 
+        public static readonly string[] AccountStatuses = { "Active", "Not Active", "Suspended" };
+        public static readonly string[] NotificationCategories = { "Deadline", "Status Change", "Offer", "Approval", "Visit Agenda" };
+        public static readonly string[] NotificationUrgencies = { "Low", "Normal", "High" };
+
         public AdminController(GiuConnectContext context) : base(context)
         {
         }
@@ -141,6 +145,12 @@ namespace Giu_Connect_Web.Controllers
         {
             if (!IsAdmin()) return RedirectToAction("Login", "Account");
 
+            if (!AccountStatuses.Contains(accountStatus))
+            {
+                TempData["Error"] = "Status update failed: Choose a valid account status from the list.";
+                return RedirectToAction("Users", new { role, searchId = personId });
+            }
+
             if (!await _context.People.AnyAsync(p => p.PersonId == personId))
             {
                 TempData["Error"] = "Status update failed: Person ID does not exist.";
@@ -255,7 +265,7 @@ namespace Giu_Connect_Web.Controllers
             }
 
             if (await CallProcedureAsync("AddStudent", "Failed to add student",
-                    ("full_name", fullName), ("email", email), ("phone", phone), ("student_no", studentNo), ("current_semester", currentSemester), ("gpa", gpa), ("language_level", languageLevel), ("cv", cv), ("program_id", programId)) is (true, var procMessage))
+                    ("full_name", fullName), ("email", email), ("phone", phone), ("student_no", studentNo), ("current_semester", currentSemester), ("gpa", gpa), ("language_level", languageLevel), ("cv", Clean(cv)), ("program_id", programId)) is (true, var procMessage))
             {
                 Succeed("Student added successfully!", procMessage);
             }
@@ -351,7 +361,7 @@ namespace Giu_Connect_Web.Controllers
             }
 
             if (await CallProcedureAsync("AddProgram", "Failed to add program",
-                    ("name", name), ("degree_level", degreeLevel), ("total_credit_hours", totalCreditHours), ("description", description), ("dept_id", deptId)) is (true, var procMessage))
+                    ("name", name), ("degree_level", degreeLevel), ("total_credit_hours", totalCreditHours), ("description", Clean(description)), ("dept_id", deptId)) is (true, var procMessage))
             {
                 Succeed($"Program '{name}' added successfully!", procMessage);
             }
@@ -423,7 +433,7 @@ namespace Giu_Connect_Web.Controllers
             }
 
             if (await CallProcedureAsync("AddPartnerUniversity", "Failed to add partner university",
-                    ("name", name), ("country", country), ("city", city), ("description", description), ("partnership_status", partnershipStatus), ("contact_info", contactInfo)) is (true, var procMessage))
+                    ("name", name), ("country", country), ("city", city), ("description", Clean(description)), ("partnership_status", partnershipStatus), ("contact_info", contactInfo)) is (true, var procMessage))
             {
                 Succeed($"Partner university '{name}' added successfully!", procMessage);
             }
@@ -452,6 +462,16 @@ namespace Giu_Connect_Web.Controllers
             if (string.IsNullOrWhiteSpace(message) || string.IsNullOrWhiteSpace(category) || string.IsNullOrWhiteSpace(urgency))
             {
                 TempData["Error"] = "Failed to send notification: Message, category and urgency are required.";
+                return Back();
+            }
+            if (!NotificationCategories.Contains(category))
+            {
+                TempData["Error"] = "Failed to send notification: Choose a valid category from the list.";
+                return Back();
+            }
+            if (!NotificationUrgencies.Contains(urgency))
+            {
+                TempData["Error"] = "Failed to send notification: Choose a valid urgency from the list.";
                 return Back();
             }
             if (!await _context.People.AnyAsync(p => p.PersonId == recipientId))

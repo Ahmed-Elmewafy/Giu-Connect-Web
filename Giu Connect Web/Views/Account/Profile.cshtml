@@ -154,8 +154,8 @@
                         <input type="number" min="1" name="currentSemester" id="semester" class="form-control mb-2" value="@student?.CurrentSemester" required />
                         <label class="form-label" for="language">Language level</label>
                         <input type="text" name="languageLevel" id="language" class="form-control mb-2" maxlength="30" value="@student?.LanguageLevel" placeholder="Example: B2" required />
-                        <label class="form-label" for="cv">CV</label>
-                        <input type="text" name="cv" id="cv" class="form-control mb-3" maxlength="300" value="@student?.Cv" placeholder="Link to your CV" required />
+                        <label class="form-label" for="cv">CV (optional)</label>
+                        <input type="text" name="cv" id="cv" class="form-control mb-3" maxlength="300" value="@student?.Cv" placeholder="Link to your CV" />
                         <button type="submit" class="btn btn-primary btn-compact">Save changes</button>
                     </form>
                 </div>
@@ -208,7 +208,7 @@
                         <label class="form-label" for="company-position">Your position</label>
                         <input type="text" name="position" id="company-position" class="form-control mb-2" maxlength="100" value="@company.Position" required />
                         <label class="form-label" for="company-location">Location</label>
-                        <input type="text" name="location" id="company-location" class="form-control mb-3" maxlength="150" value="@company.Location" required />
+                        <input type="text" name="location" id="company-location" class="form-control mb-3" maxlength="100" value="@company.Location" required />
                         <button type="submit" class="btn btn-primary btn-compact">Save changes</button>
                     </form>
                 </div>

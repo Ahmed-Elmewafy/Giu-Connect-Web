@@ -33,14 +33,19 @@ namespace Giu_Connect_Web.Controllers
         {
             if (Deny("GIUAcademic") is { } denied) return denied;
 
-            if (string.IsNullOrWhiteSpace(title) || startDate == null || endDate == null)
+            if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(description) || startDate == null || endDate == null)
             {
-                Fail("Failed to create research project: Title, start date and end date are required.");
+                Fail("Failed to create research project: Title, description, start date and end date are required.");
+                return RedirectToAction("Create");
+            }
+            if (endDate < startDate)
+            {
+                Fail("Failed to create research project: The end date must be on or after the start date.");
                 return RedirectToAction("Create");
             }
 
             if (await CallProcedureAsync("CreateResearchProject", "Failed to create research project",
-                    ("title", title.Trim()), ("description", description?.Trim() ?? ""), ("start_date", startDate.Value.Date),
+                    ("title", title.Trim()), ("description", description.Trim()), ("start_date", startDate.Value.Date),
                     ("end_date", endDate.Value.Date), ("res_agreement_id", resAgreementId), ("academic_id", CurrentPersonId)) is (true, var message))
             {
                 Succeed($"Research project '{title}' created. You are its principal investigator.", message);
@@ -137,7 +142,7 @@ namespace Giu_Connect_Web.Controllers
                     new ActionForm
                     {
                         Id = "participant", Button = "Add GIU participant", Action = "AddParticipant", Submit = "Add participant", Unavailable = noProject,
-                        Fields = { hidden, FormField.Select("academicId", "GIU academic", academics), new("role", "Role in the project") { MaxLength = 50, Placeholder = "Example: Co-Investigator" } }
+                        Fields = { hidden, FormField.Select("academicId", "GIU academic", academics), new("role", "Role in the project") { MaxLength = 255, Placeholder = "Example: Co-Investigator" } }
                     },
                     new ActionForm
                     {
