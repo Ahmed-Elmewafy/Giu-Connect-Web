@@ -59,9 +59,9 @@
             </select>
         </div>
         <div class="col-md-6">
-            <label class="form-label" for="t-cosupervisor">Partner co-supervisor (optional)</label>
+            <label class="form-label" for="t-cosupervisor">Partner co-supervisor</label>
             <select name="coSupervisorId" id="t-cosupervisor" class="form-select">
-                <option value="">No co-supervisor</option>
+                <option value="">No co-supervisor (optional)</option>
                 @foreach (var c in coSupervisors)
                 {
                     <option value="@c.Id">@c.Name</option>
@@ -69,9 +69,9 @@
             </select>
         </div>
         <div class="col-12">
-            <label class="form-label" for="t-agreement">Cooperation agreement (optional)</label>
+            <label class="form-label" for="t-agreement">Cooperation agreement</label>
             <select name="agreementId" id="t-agreement" class="form-select">
-                <option value="">No agreement</option>
+                <option value="">No agreement (optional)</option>
                 @foreach (var a in agreements)
                 {
                     <option value="@a.Id">@a.Name</option>
@@ -79,16 +79,16 @@
             </select>
         </div>
         <div class="col-md-4">
-            <label class="form-label" for="t-funding">Funding (optional)</label>
-            <input type="text" name="fundingInfo" id="t-funding" class="form-control" maxlength="300" />
+            <label class="form-label" for="t-funding">Funding</label>
+            <input type="text" name="fundingInfo" id="t-funding" class="form-control" maxlength="300" placeholder="Optional" />
         </div>
         <div class="col-md-4">
-            <label class="form-label" for="t-travel">Travel (optional)</label>
-            <input type="text" name="travelInfo" id="t-travel" class="form-control" maxlength="300" />
+            <label class="form-label" for="t-travel">Travel</label>
+            <input type="text" name="travelInfo" id="t-travel" class="form-control" maxlength="300" placeholder="Optional" />
         </div>
         <div class="col-md-4">
-            <label class="form-label" for="t-stay">Accommodation (optional)</label>
-            <input type="text" name="accommodationInfo" id="t-stay" class="form-control" maxlength="300" />
+            <label class="form-label" for="t-stay">Accommodation</label>
+            <input type="text" name="accommodationInfo" id="t-stay" class="form-control" maxlength="300" placeholder="Optional" />
         </div>
         <div class="col-12"><button type="submit" class="btn btn-primary">Submit topic</button></div>
     </form>

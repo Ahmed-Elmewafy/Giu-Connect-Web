@@ -107,8 +107,8 @@ else if (row != null)
             <div class="collapse action-panel" id="action-apply">
                 <form asp-action="Apply" method="post">
                     <input type="hidden" name="oppId" value="@oppId" />
-                    <label class="form-label" for="info">Motivation (optional)</label>
-                    <textarea name="info" id="info" class="form-control mb-3" rows="4" maxlength="500" placeholder="Tell the coordinators why you are a good fit"></textarea>
+                    <label class="form-label" for="info">Motivation</label>
+                    <textarea name="info" id="info" class="form-control mb-3" rows="4" maxlength="500" placeholder="Tell the coordinators why you are a good fit (optional)"></textarea>
                     <button type="submit" class="btn btn-primary btn-compact">Submit application</button>
                 </form>
             </div>

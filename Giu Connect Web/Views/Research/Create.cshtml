@@ -15,9 +15,9 @@
             <input type="text" name="title" id="r-title" class="form-control" maxlength="200" required />
         </div>
         <div class="col-md-4">
-            <label class="form-label" for="r-agreement">Research agreement (optional)</label>
+            <label class="form-label" for="r-agreement">Research agreement</label>
             <select name="resAgreementId" id="r-agreement" class="form-select">
-                <option value="">No agreement</option>
+                <option value="">No agreement (optional)</option>
                 @foreach (var a in agreements)
                 {
                     <option value="@a.Id">@a.Name</option>

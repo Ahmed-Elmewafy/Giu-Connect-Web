@@ -23,13 +23,13 @@ namespace Giu_Connect_Web.Controllers
             ViewBag.Agreements = await _context.CooperationAgreements.AsNoTracking()
                 .Where(a => a.Status == "Active")
                 .OrderBy(a => a.Title)
-                .Select(a => new LookupItem(a.AgreementId, "#" + a.AgreementId + " " + a.Title + " - " + a.PartnerUni.Uni.Name))
+                .Select(a => new LookupItem(a.AgreementId, a.Title + " - " + a.PartnerUni.Uni.Name))
                 .ToListAsync();
 
         private async Task LoadOpportunitiesAsync() =>
             ViewBag.OpportunityChoices = await _context.Opportunities.AsNoTracking()
                 .OrderBy(o => o.Title)
-                .Select(o => new LookupItem(o.OppId, "#" + o.OppId + " " + o.Title + " (" + o.Type + ", " + o.Status + ")"))
+                .Select(o => new LookupItem(o.OppId, o.Title + " (" + o.Type + ", " + o.Status + ")"))
                 .ToListAsync();
 
         // C3 Opportunities (a) and (b)
@@ -126,7 +126,7 @@ namespace Giu_Connect_Web.Controllers
                 ViewBag.AppInterviews = await _context.Interviews.AsNoTracking()
                     .Where(i => i.AppId == appId)
                     .OrderBy(i => i.Date).ThenBy(i => i.Time)
-                    .Select(i => new LookupItem(i.InterviewId, "#" + i.InterviewId + " on " + i.Date.ToString() + " at " + i.Time.ToString() + " (" + i.LocationMode + ")"))
+                    .Select(i => new LookupItem(i.InterviewId, i.Date.ToString() + " at " + i.Time.ToString() + " (" + i.LocationMode + ")"))
                     .ToListAsync();
                 ViewBag.Interviewers = await _context.Interviewers.AsNoTracking()
                     .OrderBy(i => i.Person.FullName)
@@ -233,7 +233,7 @@ namespace Giu_Connect_Web.Controllers
             var universities = await Lists.Universities();
             var agreements = await _context.CooperationAgreements.AsNoTracking()
                 .Where(a => a.Status == "Active").OrderBy(a => a.Title)
-                .Select(a => new LookupItem(a.AgreementId, "#" + a.AgreementId + " " + a.Title)).ToListAsync();
+                .Select(a => new LookupItem(a.AgreementId, a.Title)).ToListAsync();
             string? none = opportunities.Count == 0 ? "There are no opportunities yet." : null;
             FormField Opp() => FormField.Select("oppId", "Opportunity", opportunities);
 
@@ -391,7 +391,7 @@ namespace Giu_Connect_Web.Controllers
                 .OrderBy(c => c.PartId)
                 .Select(c => new { c.PartId, c.HostCourseTitle, Student = c.Part.Part.App.Student.Person.FullName })
                 .ToListAsync();
-            var pendingChoices = pending.Select((c, i) => new LookupItem(i, $"#{c.PartId} {c.Student}: {c.HostCourseTitle}")).ToList();
+            var pendingChoices = pending.Select((c, i) => new LookupItem(i, $"{c.Student}: {c.HostCourseTitle}")).ToList();
 
             var facts = new List<(string, string)>();
             if (partId.HasValue && mobilities.Any(m => m.Id == partId))
@@ -410,7 +410,6 @@ namespace Giu_Connect_Web.Controllers
                     new ActionForm
                     {
                         Id = "mobstatus", Button = "Update mobility status", Action = "UpdateMobilityStatus", Submit = "Save status", Unavailable = noMobility,
-                        Help = "Leave a box empty to keep its current value.",
                         Fields =
                         {
                             Mob(),
@@ -424,7 +423,6 @@ namespace Giu_Connect_Web.Controllers
                     {
                         Id = "progstatus", Button = "Update program participation", Action = "UpdateProgramParticipation", Submit = "Save status",
                         Unavailable = programs.Count == 0 ? "There are no short program participations yet." : null,
-                        Help = "Leave a box empty to keep its current value.",
                         Fields =
                         {
                             FormField.Select("partId", "Participation", programs),
@@ -557,7 +555,6 @@ namespace Giu_Connect_Web.Controllers
                     {
                         Id = "remind", Button = "Send deadline reminders", Action = "NotifyDeadlines", Submit = "Send reminders",
                         Confirm = "Send a reminder to every student concerned?",
-                        Help = "Students get a notification for each opportunity whose applications close within this many days.",
                         Fields = { new("daysAhead", "Within the next (days)", "number") { Value = "7" } }
                     }
                 },

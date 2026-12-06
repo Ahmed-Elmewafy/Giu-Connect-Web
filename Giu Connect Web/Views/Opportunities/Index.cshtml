@@ -72,9 +72,9 @@
                     </select>
                 </div>
                 <div class="col-md-6">
-                    <label class="form-label" for="sp-agreement">Cooperation agreement (optional)</label>
+                    <label class="form-label" for="sp-agreement">Cooperation agreement</label>
                     <select name="agreementId" id="sp-agreement" class="form-select">
-                        <option value="">No agreement</option>
+                        <option value="">No agreement (optional)</option>
                         @foreach (var a in agreements)
                         {
                             <option value="@a.Id">@a.Name</option>

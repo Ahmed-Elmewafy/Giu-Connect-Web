@@ -3,9 +3,9 @@
 @foreach (var f in Model.Fields)
 {
     var id = $"{Model.Prefix}-{f.Name}";
-    var placeholder = f.Placeholder ?? (f.Required ? null : "Optional");
-    @:<div class="form-field">
-    <label class="form-label" for="@id">@f.Label@(f.Required ? "" : " (optional)")</label>
+    var placeholder = f.Required ? f.Placeholder : (f.Placeholder == null ? "Optional" : $"{f.Placeholder} (optional)");
+    @:<div class="form-field@(f.Kind == "textarea" ? " form-field-wide" : "")">
+    <label class="form-label" for="@id">@f.Label</label>
     switch (f.Kind)
     {
         case "textarea":
@@ -22,7 +22,7 @@
             break;
         case "select":
             <select name="@f.Name" id="@id" class="form-select mb-2" required="@f.Required">
-                <option value="">@(f.Required ? "Select" : "Leave unchanged")</option>
+                <option value="">@(f.Required ? "Select" : "Optional")</option>
                 @foreach (var o in f.Options ?? Array.Empty<LookupItem>())
                 {
                     <option value="@o.Id" selected="@(f.Value == o.Id.ToString())">@o.Name</option>
@@ -31,7 +31,7 @@
             break;
         case "choice":
             <select name="@f.Name" id="@id" class="form-select mb-2" required="@f.Required">
-                <option value="">@(f.Required ? "Select" : "Leave unchanged")</option>
+                <option value="">@(f.Required ? "Select" : "Optional")</option>
                 @foreach (var c in f.Choices ?? Array.Empty<string>())
                 {
                     <option value="@c" selected="@(f.Value == c)">@c</option>

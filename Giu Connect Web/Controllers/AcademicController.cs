@@ -99,7 +99,7 @@ namespace Giu_Connect_Web.Controllers
             var topics = await _context.ThesisTopics.AsNoTracking()
                 .Where(t => t.SupervisorId == me)
                 .OrderBy(t => t.Opp.Title)
-                .Select(t => new LookupItem(t.OppId, "#" + t.OppId + " " + t.Opp.Title + " (" + t.Opp.Status + ")")).ToListAsync();
+                .Select(t => new LookupItem(t.OppId, t.Opp.Title + " (" + t.Opp.Status + ")")).ToListAsync();
             if (oppId.HasValue && topics.All(t => t.Id != oppId)) oppId = null;
             string? noTopics = topics.Count == 0 ? "You do not supervise any thesis topics yet." : null;
 
@@ -134,7 +134,7 @@ namespace Giu_Connect_Web.Controllers
                 .Select(i => new { i.InterviewId, i.Date, i.Outcome, Student = i.App.Student.Person.FullName, i.App.Opp.Title })
                 .ToListAsync();
             var interviewChoices = interviews
-                .Select(i => new LookupItem(i.InterviewId, $"#{i.InterviewId} {i.Student} - {i.Title} ({i.Date:dd MMM yyyy}{(i.Outcome == null ? "" : ", " + i.Outcome)})"))
+                .Select(i => new LookupItem(i.InterviewId, $"{i.Student} - {i.Title} ({i.Date:dd MMM yyyy}{(i.Outcome == null ? "" : ", " + i.Outcome)})"))
                 .ToList();
 
             var topicPicker = FormField.Select("oppId", "Thesis topic", topics, oppId);

@@ -28,7 +28,7 @@ namespace Giu_Connect_Web.Controllers
         private async Task LoadAgreementsAsync() =>
             ViewBag.Agreements = await _context.CooperationAgreements.AsNoTracking()
                 .OrderBy(a => a.Title)
-                .Select(a => new LookupItem(a.AgreementId, "#" + a.AgreementId + " " + a.Title + " - " + a.PartnerUni.Uni.Name + " (" + a.Status + ")"))
+                .Select(a => new LookupItem(a.AgreementId, a.Title + " - " + a.PartnerUni.Uni.Name + " (" + a.Status + ")"))
                 .ToListAsync();
 
         // C2 Cooperation Agreements (a) and (b)
@@ -155,7 +155,7 @@ namespace Giu_Connect_Web.Controllers
             ViewBag.VisitChoices = await _context.ProfessorVisits.AsNoTracking()
                 .Where(v => v.CoordinatorId == CurrentPersonId)
                 .OrderBy(v => v.StartDate)
-                .Select(v => new LookupItem(v.VisitId, "#" + v.VisitId + " " + v.PartnerProf.Person.FullName + " - " + v.Purpose))
+                .Select(v => new LookupItem(v.VisitId, v.PartnerProf.Person.FullName + " - " + v.Purpose))
                 .ToListAsync();
             return View();
         }
@@ -380,7 +380,7 @@ namespace Giu_Connect_Web.Controllers
             var visits = await _context.ProfessorVisits.AsNoTracking()
                 .Where(v => v.CoordinatorId == CurrentPersonId)
                 .OrderByDescending(v => v.StartDate)
-                .Select(v => new LookupItem(v.VisitId, "#" + v.VisitId + " " + v.PartnerProf.Person.FullName + ": " + v.Purpose + " (" + v.Status + ")"))
+                .Select(v => new LookupItem(v.VisitId, v.PartnerProf.Person.FullName + ": " + v.Purpose + " (" + v.Status + ")"))
                 .ToListAsync();
             string? none = visits.Count == 0 ? "You do not coordinate any visits yet." : null;
             FormField Visit() => FormField.Select("visitId", "Visit", visits);

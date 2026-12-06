@@ -45,13 +45,13 @@ namespace Giu_Connect_Web.Controllers
             var offerable = await _context.Opportunities.AsNoTracking()
                 .Where(o => o.Status == "Open" && o.OfferedByRepId == null)
                 .OrderBy(o => o.Title)
-                .Select(o => new LookupItem(o.OppId, "#" + o.OppId + " " + o.Title + " (" + o.Type + ")")).ToListAsync();
+                .Select(o => new LookupItem(o.OppId, o.Title + " (" + o.Type + ")")).ToListAsync();
             var mine = await _context.Opportunities.AsNoTracking()
                 .Where(o => o.OfferedByRepId == me)
                 .OrderBy(o => o.Title)
                 .Select(o => new { o.OppId, o.Title, o.Status }).ToListAsync();
-            var mineOpen = mine.Where(o => o.Status == "Open").Select(o => new LookupItem(o.OppId, "#" + o.OppId + " " + o.Title)).ToList();
-            var mineAll = mine.Select(o => new LookupItem(o.OppId, "#" + o.OppId + " " + o.Title + " (" + o.Status + ")")).ToList();
+            var mineOpen = mine.Where(o => o.Status == "Open").Select(o => new LookupItem(o.OppId, o.Title)).ToList();
+            var mineAll = mine.Select(o => new LookupItem(o.OppId, o.Title + " (" + o.Status + ")")).ToList();
 
             DataTable? applicants = null;
             string? applicantsError = null;

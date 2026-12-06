@@ -54,7 +54,6 @@ namespace Giu_Connect_Web.Controllers
                     new ActionForm
                     {
                         Id = "classify", Button = "Classify program", Action = "ClassifyProgram", Submit = "Classify program",
-                        Help = "Links a degree program to a field.",
                         Fields = { FormField.Select("programId", "Program", programs), FormField.Select("fieldId", "Field", fields) }
                     },
                     new ActionForm

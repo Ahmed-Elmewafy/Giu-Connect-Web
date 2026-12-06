@@ -33,7 +33,7 @@
     <div class="profile-summary-head">
         <div>
             <h1 id="home-heading">Welcome, @firstName</h1>
-            <p class="profile-fullname">@person.FullName@(isStudent && row != null ? $" · {Show("Student Number")}" : "")</p>
+            <p class="profile-fullname">@person.FullName</p>
         </div>
         <a class="btn btn-outline-primary btn-compact" asp-controller="Account" asp-action="Profile">Edit profile</a>
     </div>

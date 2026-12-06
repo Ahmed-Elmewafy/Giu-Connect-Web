@@ -23,7 +23,7 @@
         var text = v is decimal d ? d.ToString("0.00") : v.ToString();
         return string.IsNullOrWhiteSpace(text) ? null : text;
     }
-    string WithName(string? id, string? name) => id == null ? "-" : string.IsNullOrWhiteSpace(name) ? $"#{id}" : $"{name} (#{id})";
+    string WithName(string? id, string? name) => id == null ? "-" : string.IsNullOrWhiteSpace(name) ? $"#{id}" : name;
     var groups = new List<(string title, List<(string label, string? value)> items)>
     {
         ("Personal information", new() { ("Person ID", Val("person_id")), ("Full name", Val("full_name")), ("Email", Val("email")), ("Phone", Val("phone")) }),
@@ -107,7 +107,7 @@
         {
             <div id="selected-user">
                 <section class="panel" aria-labelledby="actions-heading">
-                    <h2 id="actions-heading">Actions for #@selected.PersonId @selected.FullName</h2>
+                    <h2 id="actions-heading">Actions for @selected.FullName</h2>
                     @if (isSelf)
                     {
                         <p class="text-muted">This is your own account. Status changes are disabled to avoid locking yourself out.</p>
@@ -205,7 +205,7 @@
 
                 <section class="card admin-detail" aria-labelledby="details-heading">
                     <div class="card-header" id="details-heading">
-                        #@selected.PersonId @selected.FullName
+                        @selected.FullName
                         <span class="badge ms-2 @StatusClass(selected.AccountStatus)">@selected.AccountStatus</span>
                     </div>
                     <div class="card-body">

@@ -22,7 +22,7 @@ namespace Giu_Connect_Web.Controllers
             ViewBag.ResearchAgreements = await _context.ResearchAgreements.AsNoTracking()
                 .Where(r => r.Agreement.Status == "Active")
                 .OrderBy(r => r.Agreement.Title)
-                .Select(r => new LookupItem(r.AgreementId, "#" + r.AgreementId + " " + r.Agreement.Title + " - " + r.Agreement.PartnerUni.Uni.Name))
+                .Select(r => new LookupItem(r.AgreementId, r.Agreement.Title + " - " + r.Agreement.PartnerUni.Uni.Name))
                 .ToListAsync();
             return View();
         }
@@ -67,7 +67,7 @@ namespace Giu_Connect_Web.Controllers
             ViewBag.ProjectChoices = await _context.ResearchProjects.AsNoTracking()
                 .Where(p => !p.PpParticipates.Any(pp => pp.PartnerProfId == CurrentPersonId))
                 .OrderBy(p => p.Title)
-                .Select(p => new LookupItem(p.ProjectId, "#" + p.ProjectId + " " + p.Title + " (" + p.Status + ")"))
+                .Select(p => new LookupItem(p.ProjectId, p.Title + " (" + p.Status + ")"))
                 .ToListAsync();
             return View();
         }
@@ -107,7 +107,7 @@ namespace Giu_Connect_Web.Controllers
             var projects = await _context.GiuParticipates.AsNoTracking()
                 .Where(g => g.AcademicId == me)
                 .OrderBy(g => g.Project.Title)
-                .Select(g => new LookupItem(g.ProjectId, "#" + g.ProjectId + " " + g.Project.Title + " (" + g.Project.Status + ")"))
+                .Select(g => new LookupItem(g.ProjectId, g.Project.Title + " (" + g.Project.Status + ")"))
                 .ToListAsync();
             if (projectId.HasValue && projects.All(p => p.Id != projectId)) projectId = null;
 

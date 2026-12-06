@@ -58,7 +58,7 @@
         }
     </div>
     <div class="profile-summary">
-        <h2 id="profile-heading">@person.FullName@(isStudent && row != null ? $" · {Show("Student Number")}" : "")</h2>
+        <h2 id="profile-heading">@person.FullName</h2>
         <dl class="detail-list detail-list-inline">
             @{
                 Item("Email", person.Email);
@@ -83,6 +83,7 @@
                     <h3>Studies</h3>
                     <dl class="detail-list detail-list-inline">
                         @{
+                            Item("Student number", Show("Student Number"));
                             Item("Program", Show("Program Name"));
                             Item("Department", Show("Department Name"));
                             Item("Faculty", Show("Faculty Name"));
@@ -154,8 +155,8 @@
                         <input type="number" min="1" name="currentSemester" id="semester" class="form-control mb-2" value="@student?.CurrentSemester" required />
                         <label class="form-label" for="language">Language level</label>
                         <input type="text" name="languageLevel" id="language" class="form-control mb-2" maxlength="30" value="@student?.LanguageLevel" placeholder="Example: B2" required />
-                        <label class="form-label" for="cv">CV (optional)</label>
-                        <input type="text" name="cv" id="cv" class="form-control mb-3" maxlength="300" value="@student?.Cv" placeholder="Link to your CV" />
+                        <label class="form-label" for="cv">CV</label>
+                        <input type="text" name="cv" id="cv" class="form-control mb-3" maxlength="300" value="@student?.Cv" placeholder="Link to your CV (optional)" />
                         <button type="submit" class="btn btn-primary btn-compact">Save changes</button>
                     </form>
                 </div>

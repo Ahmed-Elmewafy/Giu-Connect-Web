@@ -34,7 +34,7 @@ namespace Giu_Connect_Web.Controllers
             ViewBag.Agreements = await _context.CooperationAgreements.AsNoTracking()
                 .Where(a => a.PartnerUniId == uniId)
                 .OrderBy(a => a.Title)
-                .Select(a => new LookupItem(a.AgreementId, "#" + a.AgreementId + " " + a.Title + " (" + a.Status + ")"))
+                .Select(a => new LookupItem(a.AgreementId, a.Title + " (" + a.Status + ")"))
                 .ToListAsync();
             ViewBag.Faculties = await _context.Faculties.AsNoTracking().OrderBy(f => f.Name)
                 .Select(f => new LookupItem(f.FacultyId, f.Name)).ToListAsync();
@@ -157,7 +157,7 @@ namespace Giu_Connect_Web.Controllers
             var available = await _context.ThesisTopics.AsNoTracking()
                 .Where(t => t.CoSupervisorId == null && t.Opp.Status == "Open")
                 .OrderBy(t => t.Opp.Title)
-                .Select(t => new LookupItem(t.OppId, "#" + t.OppId + " " + t.Opp.Title)).ToListAsync();
+                .Select(t => new LookupItem(t.OppId, t.Opp.Title)).ToListAsync();
             var (mine, mineError) = await TryQueryAsync("SELECT * FROM dbo.ViewCoSupervisedTopics(@me)",
                 "Could not load your co-supervised topics", new SqlParameter("@me", me));
             var (open, openError) = await TryQueryAsync("SELECT * FROM dbo.ViewTopicsWithoutCoSupervisor()",

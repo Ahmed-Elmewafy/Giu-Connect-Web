@@ -40,21 +40,17 @@
         if (roles.Contains("GIUAcademic"))
         {
             groups.Add(new DashboardGroup("cooperation", "Cooperation", "Agreements, partner history and the partner dashboard",
-                new DashboardLink("Cooperation", "Agreements", "Cooperation Agreements", "Create mobility agreements and update the status of agreements."),
+                new DashboardLink("Cooperation", "Agreements", "Cooperation Agreements", "Create mobility agreements, update agreement status, check expiring agreements and view partner history."),
                 new DashboardLink("Cooperation", "Setup", "Research Agreements & MoUs", "Create research agreements and MoUs, add programs, semesters and areas, and check seat usage."),
-                new DashboardLink("Cooperation", "Expiring", "Expiring Agreements", "See active agreements that end within a number of days."),
-                new DashboardLink("Cooperation", "PartnerHistory", "Partner History", "See the complete cooperation history with a partner university."),
                 new DashboardLink("Cooperation", "Dashboard", "Partner Dashboard", "Activity of every partner university at a glance."),
                 new DashboardLink("Cooperation", "Reports", "Cooperation Reports", "Faculty dashboards, top partners, partner ranking and the mobility trend.")));
             groups.Add(new DashboardGroup("visits", "Professor Visits", "Schedule visits and plan their agenda",
                 new DashboardLink("Cooperation", "Visits", "Professor Visits", "Schedule visits by partner professors and plan their agenda."),
                 new DashboardLink("Cooperation", "FollowUp", "Visit Follow-Up", "Send agendas, change visit status, record outcomes and complete visits.")));
             groups.Add(new DashboardGroup("selection-academic", "Opportunities & Selection", "Opportunities, applicants and fill rates",
-                new DashboardLink("Opportunities", "Index", "Manage Opportunities", "Create short programs and choose which degree programs are eligible."),
+                new DashboardLink("Opportunities", "Index", "Manage Opportunities", "Create short programs, set eligible programs, review applications and check fill rates."),
                 new DashboardLink("Opportunities", "Requirements", "Mobility Programs & Requirements", "Create mobility programs and set fields, courses, skills, language, dates and status."),
-                new DashboardLink("Opportunities", "Applications", "Review Applications", "Schedule interviews, accept or reject applicants and create participations."),
                 new DashboardLink("Opportunities", "Participations", "Participations & Credit Transfer", "Update participations, decide course equivalencies and link funding."),
-                new DashboardLink("Opportunities", "FillRates", "Fill Rates", "See how full every open opportunity is."),
                 new DashboardLink("Opportunities", "Statistics", "Application Statistics", "Applications by opportunity type, and deadline reminders.")));
             groups.Add(new DashboardGroup("research", "Research & Supervision", "Research projects, interests and thesis topics",
                 new DashboardLink("Research", "Create", "Create Research Project", "Start a research project as its principal investigator."),

@@ -28,7 +28,7 @@ namespace Giu_Connect_Web.Controllers
             var myTopics = await _context.ThesisTopics.AsNoTracking()
                 .Where(t => t.ProviderId == me)
                 .OrderBy(t => t.Opp.Title)
-                .Select(t => new LookupItem(t.OppId, "#" + t.OppId + " " + t.Opp.Title + " (" + t.Opp.Status + ")")).ToListAsync();
+                .Select(t => new LookupItem(t.OppId, t.Opp.Title + " (" + t.Opp.Status + ")")).ToListAsync();
             string? none = myTopics.Count == 0 ? "You have not submitted any thesis topics yet." : null;
 
             return View("ActionPage", new ActionPage
@@ -45,7 +45,6 @@ namespace Giu_Connect_Web.Controllers
                     new ActionForm
                     {
                         Id = "update", Button = "Update topic", Action = "Update", Submit = "Save changes", Unavailable = none,
-                        Help = "The description, capacity and closing date replace the current ones.",
                         Fields =
                         {
                             FormField.Select("oppId", "Thesis topic", myTopics),
