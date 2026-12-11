@@ -150,7 +150,7 @@
             @if (isStudent && row != null)
             {
                 <div class="collapse action-panel" id="edit-studies" data-bs-parent="#profile-edits">
-                    <form asp-controller="Student" asp-action="UpdateProfile" method="post" data-confirm="Save the changes to your studies?">
+                    <form asp-controller="Students" asp-action="UpdateProfile" method="post" data-confirm="Save the changes to your studies?">
                         <label class="form-label" for="semester">Current semester</label>
                         <input type="number" min="1" name="currentSemester" id="semester" class="form-control mb-2" value="@student?.CurrentSemester" required />
                         <label class="form-label" for="language">Language level</label>
@@ -162,7 +162,7 @@
                 </div>
 
                 <div class="collapse action-panel" id="edit-course" data-bs-parent="#profile-edits">
-                    <form asp-controller="Student" asp-action="AddCompletedCourse" method="post" data-confirm="Record this course as completed?">
+                    <form asp-controller="Students" asp-action="AddCompletedCourse" method="post" data-confirm="Record this course as completed?">
                         <label class="form-label" for="course">Course</label>
                         <select name="courseId" id="course" class="form-select mb-3" required>
                             <option value="">Select a course</option>
@@ -176,7 +176,7 @@
                 </div>
 
                 <div class="collapse action-panel" id="edit-skill" data-bs-parent="#profile-edits">
-                    <form asp-controller="Student" asp-action="AddSkill" method="post" data-confirm="Add this skill to your profile?">
+                    <form asp-controller="Students" asp-action="AddSkill" method="post" data-confirm="Add this skill to your profile?">
                         <label class="form-label" for="skill">Skill</label>
                         <select name="skillId" id="skill" class="form-select mb-3" required>
                             <option value="">Select a skill</option>
@@ -190,7 +190,7 @@
                 </div>
 
                 <div class="collapse action-panel" id="edit-interest" data-bs-parent="#profile-edits">
-                    <form asp-controller="Student" asp-action="AddInterest" method="post" data-confirm="Add this interest to your profile?">
+                    <form asp-controller="Students" asp-action="AddInterest" method="post" data-confirm="Add this interest to your profile?">
                         <label class="form-label" for="interest">Interest</label>
                         <input type="text" name="interest" id="interest" class="form-control mb-3" maxlength="100" placeholder="Example: Machine learning" required />
                         <button type="submit" class="btn btn-primary btn-compact">Add interest</button>
@@ -201,7 +201,7 @@
             @if (company != null)
             {
                 <div class="collapse action-panel" id="edit-company" data-bs-parent="#profile-edits">
-                    <form asp-controller="Company" asp-action="UpdateProfile" method="post" data-confirm="Save the changes to your company details?">
+                    <form asp-controller="CompanyReps" asp-action="UpdateProfile" method="post" data-confirm="Save the changes to your company details?">
                         <label class="form-label" for="company-name">Company name</label>
                         <input type="text" name="companyName" id="company-name" class="form-control mb-2" maxlength="150" value="@company.CompanyName" required />
                         <label class="form-label" for="company-sector">Sector</label>

@@ -6,11 +6,11 @@ using Giu_Connect_Web.Models;
 namespace Giu_Connect_Web.Controllers
 {
     // Component 2 - Professor Visits (c) and (d), for Partner Professors.
-    public class PartnerController : PortalController
+    public class PartnerProfessorsController : PortalController
     {
         private const string Role = "PartnerProfessor";
 
-        public PartnerController(GiuConnectContext context) : base(context)
+        public PartnerProfessorsController(GiuConnectContext context) : base(context)
         {
         }
 

@@ -6,11 +6,11 @@ using Giu_Connect_Web.Models;
 namespace Giu_Connect_Web.Controllers
 {
     // Topic Provider - follow and update the thesis topics they submitted.
-    public class TopicsController : PortalController
+    public class ThesisTopicsController : PortalController
     {
         private const string Role = "TopicProvider";
 
-        public TopicsController(GiuConnectContext context) : base(context)
+        public ThesisTopicsController(GiuConnectContext context) : base(context)
         {
         }
 

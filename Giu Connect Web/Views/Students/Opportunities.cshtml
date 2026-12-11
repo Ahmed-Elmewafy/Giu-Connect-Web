@@ -27,7 +27,7 @@
                 <label class="form-label" for="f-type">Type</label>
                 <select name="type" id="f-type" class="form-select">
                     <option value="">All types</option>
-                    @foreach (var t in StudentController.OpportunityTypes)
+                    @foreach (var t in StudentsController.OpportunityTypes)
                     {
                         <option value="@t" selected="@(type == t)">@(t)s</option>
                     }
@@ -37,7 +37,7 @@
                 <label class="form-label" for="f-location">Location</label>
                 <select name="location" id="f-location" class="form-select">
                     <option value="">Any location</option>
-                    @foreach (var l in StudentController.LocationModes)
+                    @foreach (var l in StudentsController.LocationModes)
                     {
                         <option value="@l" selected="@(location == l)">@l</option>
                     }

@@ -8,11 +8,11 @@ namespace Giu_Connect_Web.Controllers
 {
     // Company Representative - Industry Placements: company profile, offering and closing placements,
     // and reviewing applicants with their skill match.
-    public class CompanyController : PortalController
+    public class CompanyRepsController : PortalController
     {
         private const string Role = "CompanyRep";
 
-        public CompanyController(GiuConnectContext context) : base(context)
+        public CompanyRepsController(GiuConnectContext context) : base(context)
         {
         }
 

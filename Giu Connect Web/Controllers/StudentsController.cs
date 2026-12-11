@@ -8,11 +8,11 @@ namespace Giu_Connect_Web.Controllers
 {
     // Component 1 - Student Profiles, Component 3 - Student Applications,
     // Component 4 - Students' interviews and participations.
-    public class StudentController : PortalController
+    public class StudentsController : PortalController
     {
         public static readonly string[] OpportunityTypes = { "Thesis Topic", "Short Program", "Mobility Program" };
 
-        public StudentController(GiuConnectContext context) : base(context)
+        public StudentsController(GiuConnectContext context) : base(context)
         {
         }
 

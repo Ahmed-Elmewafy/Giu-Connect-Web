@@ -45,7 +45,7 @@
                     <label class="form-label" for="doc-type">Document type</label>
                     <select name="docType" id="doc-type" class="form-select mb-2" required>
                         <option value="">Select document type</option>
-                        @foreach (var t in Giu_Connect_Web.Controllers.StudentController.DocumentTypes)
+                        @foreach (var t in Giu_Connect_Web.Controllers.StudentsController.DocumentTypes)
                         {
                             <option value="@t">@t</option>
                         }

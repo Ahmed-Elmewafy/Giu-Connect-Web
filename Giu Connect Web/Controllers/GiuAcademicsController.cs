@@ -7,11 +7,11 @@ using Giu_Connect_Web.Models;
 namespace Giu_Connect_Web.Controllers
 {
     // GIU Academic - Research interests, collaborators, and the thesis topics they supervise.
-    public class AcademicController : PortalController
+    public class GiuAcademicsController : PortalController
     {
         private const string Role = "GIUAcademic";
 
-        public AcademicController(GiuConnectContext context) : base(context)
+        public GiuAcademicsController(GiuConnectContext context) : base(context)
         {
         }
 

@@ -7,9 +7,9 @@ using Giu_Connect_Web.Models;
 namespace Giu_Connect_Web.Controllers
 {
     // Component 5 - Research Collaboration.
-    public class ResearchController : PortalController
+    public class ResearchProjectsController : PortalController
     {
-        public ResearchController(GiuConnectContext context) : base(context)
+        public ResearchProjectsController(GiuConnectContext context) : base(context)
         {
         }
 
