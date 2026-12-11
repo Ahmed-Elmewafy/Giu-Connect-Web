@@ -1,0 +1,112 @@
+@model ActionPage
+@* Shared layout for pages built from an ActionPage description: action buttons that open forms
+   (each calls a Milestone 2 procedure) and report sections (each shows a Milestone 2 function's rows). *@
+@{
+    ViewData["Title"] = Model.Title;
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+}
+
+<div class="page-heading">
+    <a class="back-link" asp-controller="Home" asp-action="Index">&larr; Dashboard</a>
+    <h1>@Model.Title</h1>
+    @if (Model.Intro != null)
+    {
+        <p class="page-intro">@Model.Intro</p>
+    }
+</div>
+
+<div id="action-page-app" data-ajax-region>
+    @if (Model.Forms.Count > 0)
+    {
+        <section class="panel" aria-labelledby="actions-heading">
+            <h2 id="actions-heading">Actions</h2>
+            <div class="action-buttons">
+                @foreach (var f in Model.Forms)
+                {
+                    <button class="btn @(f.Danger ? "btn-outline-danger" : "btn-outline-primary") btn-compact collapsed" type="button"
+                            data-bs-toggle="collapse" data-bs-target="#form-@f.Id" aria-expanded="false" aria-controls="form-@f.Id">
+                        @f.Button
+                    </button>
+                }
+            </div>
+            <div id="action-forms">
+                @foreach (var f in Model.Forms)
+                {
+                    <div class="collapse action-panel" id="form-@f.Id" data-bs-parent="#action-forms">
+                        @if (f.Unavailable != null)
+                        {
+                            <p class="mb-0">@f.Unavailable</p>
+                        }
+                        else
+                        {
+                            var multiField = f.Fields.Count(x => x.Kind != "hidden") >= 3;
+                            <form asp-action="@f.Action" method="post" data-ajax data-confirm="@f.Confirm" class="@(multiField ? "wide-form" : "")">
+                                @if (f.Help != null)
+                                {
+                                    <p class="form-text mt-0 mb-3">@f.Help</p>
+                                }
+                                <div class="@(multiField ? "action-fields-grid" : "")">
+                                    <partial name="_FormFields" model="@((f.Id, f.Fields))" />
+                                </div>
+                                <button type="submit" class="btn @(f.Danger ? "btn-danger" : "btn-primary") btn-compact mt-2">@f.Submit</button>
+                            </form>
+                        }
+                    </div>
+                }
+            </div>
+        </section>
+    }
+
+    @foreach (var r in Model.Reports)
+    {
+        <section class="panel report-section" aria-labelledby="report-@r.Id">
+            <h2 id="report-@r.Id">@r.Title</h2>
+            @if (r.Description != null)
+            {
+                <p class="report-description">@r.Description</p>
+            }
+            @if (r.Unavailable != null)
+            {
+                <p class="text-muted mb-0">@r.Unavailable</p>
+                continue;
+            }
+            @if (r.Fields.Count > 0)
+            {
+                <form asp-action="@(r.Action ?? currentAction)" method="get" data-ajax class="report-form">
+                    @foreach (var k in r.Keep.Where(k => k.Value != null))
+                    {
+                        <input type="hidden" name="@k.Key" value="@k.Value" />
+                    }
+                    <div class="report-fields">
+                        <partial name="_FormFields" model="@((r.Id, r.Fields))" />
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-compact">@r.Submit</button>
+                </form>
+            }
+            @if (r.Shown)
+            {
+                @if (r.Facts.Count > 0)
+                {
+                    <dl class="fact-list">
+                        @foreach (var (label, value) in r.Facts)
+                        {
+                            <div><dt>@label</dt><dd>@value</dd></div>
+                        }
+                    </dl>
+                }
+                @if (r.Table != null || r.Error != null)
+                {
+                    <partial name="_ResultTable" model="@(new ResultTable
+                    {
+                        Table = r.Table,
+                        Error = r.Error,
+                        Label = r.Title,
+                        EmptyMessage = r.EmptyMessage,
+                        Actions = r.Actions,
+                        HiddenColumns = r.HiddenColumns
+                    })" />
+                }
+            }
+        </section>
+    }
+</div>

@@ -1,0 +1,71 @@
+@using System.Data
+@using Microsoft.AspNetCore.Http
+@{
+    // Compact left-aligned welcome and summary card for the dashboard; full details and edits live on Account/Profile.
+    var person = (Person)ViewBag.Person;
+    var roles = (Context.Session.GetString("Roles") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
+    var roleNames = new Dictionary<string, string>
+    {
+        ["Student"] = "Student",
+        ["GIUAcademic"] = "GIU Academic",
+        ["PartnerProfessor"] = "Partner Professor",
+        ["CompanyRep"] = "Company Representative",
+        ["TopicProvider"] = "Topic Provider",
+        ["Interviewer"] = "Interviewer"
+    };
+    var firstName = person.FullName.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "";
+
+    var isStudent = roles.Contains("Student");
+    var profile = ViewBag.Profile as DataTable;
+    var profileError = ViewBag.ProfileError as string;
+    var company = ViewBag.Company as CompanyRep;
+    var row = profile != null && profile.Rows.Count > 0 ? profile.Rows[0] : null;
+    string Show(string column) => row == null || !profile!.Columns.Contains(column) || row[column] == DBNull.Value
+        ? "-" : row[column] is decimal d ? d.ToString("0.00") : row[column].ToString()!;
+
+    void Item(string label, string value)
+    {
+        <div><dt>@label</dt><dd>@value</dd></div>
+    }
+}
+
+<section class="admin-welcome profile-welcome" aria-labelledby="home-heading">
+    <div class="profile-summary-head">
+        <div>
+            <h1 id="home-heading">Welcome, @firstName</h1>
+            <p class="profile-fullname">@person.FullName</p>
+        </div>
+        <a class="btn btn-outline-primary btn-compact" asp-controller="Account" asp-action="Profile">Edit profile</a>
+    </div>
+
+    <dl class="detail-list detail-list-inline">
+        @{
+            if (isStudent && row != null)
+            {
+                Item("Program", Show("Program Name"));
+                Item("Faculty", Show("Faculty Name"));
+                Item("Semester", Show("Current Semester"));
+                Item("GPA", Show("GPA"));
+            }
+            else
+            {
+                Item("Email", person.Email);
+                Item("Roles", string.Join(", ", roles.Select(r => roleNames.GetValueOrDefault(r, r))));
+                if (company != null)
+                {
+                    Item("Company", company.CompanyName);
+                    Item("Position", company.Position);
+                }
+            }
+        }
+    </dl>
+
+    @if (isStudent && profileError != null)
+    {
+        <div class="alert alert-danger mt-2 mb-0">@profileError</div>
+    }
+    else if (isStudent && row == null)
+    {
+        <div class="alert alert-danger mt-2 mb-0">Your student profile could not be found. Contact a System Admin.</div>
+    }
+</section>

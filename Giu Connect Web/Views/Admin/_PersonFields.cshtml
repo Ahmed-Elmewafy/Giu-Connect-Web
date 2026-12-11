@@ -1,0 +1,13 @@
+@model string
+<div class="col-md-4">
+    <label class="form-label" for="@(Model)-name">Full Name</label>
+    <input type="text" name="fullName" id="@(Model)-name" class="form-control" maxlength="150" required />
+</div>
+<div class="col-md-4">
+    <label class="form-label" for="@(Model)-email">Email</label>
+    <input type="email" name="email" id="@(Model)-email" class="form-control" maxlength="150" required />
+</div>
+<div class="col-md-4">
+    <label class="form-label" for="@(Model)-phone">Phone</label>
+    <input type="text" name="phone" id="@(Model)-phone" class="form-control" maxlength="30" required />
+</div>

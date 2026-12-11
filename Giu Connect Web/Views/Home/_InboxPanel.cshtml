@@ -1,0 +1,27 @@
+@{
+    // Filled by HomeController.Index from the Milestone 2 function GetUnreadCount
+    var unread = ViewBag.UnreadCount as int?;
+    var error = ViewBag.UnreadError as string;
+    var hasNew = unread > 0;
+}
+
+<section class="inbox-panel @(hasNew ? "has-new" : "")" aria-labelledby="inbox-heading" role="status">
+    @if (error != null)
+    {
+        <h2 id="inbox-heading">Messages</h2>
+        <p>We could not check for new messages right now.</p>
+        <a class="btn btn-outline-primary btn-compact" asp-controller="Notifications" asp-action="Index">Open notifications</a>
+    }
+    else if (hasNew)
+    {
+        <h2 id="inbox-heading"><span class="inbox-dot" aria-hidden="true"></span>You have new messages</h2>
+        <p>@unread unread notification@(unread == 1 ? "" : "s") waiting for you.</p>
+        <a class="btn btn-primary btn-compact" asp-controller="Notifications" asp-action="Index" asp-route-unreadOnly="true">Read them</a>
+    }
+    else
+    {
+        <h2 id="inbox-heading">No new messages</h2>
+        <p>You are all caught up.</p>
+        <a class="btn btn-outline-primary btn-compact" asp-controller="Notifications" asp-action="Index">All notifications</a>
+    }
+</section>

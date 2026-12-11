@@ -1,0 +1,18 @@
+@{
+    ViewData["Title"] = "Send Notification";
+    var recipientId = ViewBag.RecipientId as int?;
+}
+
+<div class="page-heading">
+    <a class="back-link" asp-controller="Home" asp-action="Index">&larr; Dashboard</a>
+    <h1>Send Notification</h1>
+</div>
+
+<section class="panel">
+    <form asp-action="SendNotification" method="post" style="max-width: 640px;">
+        <label class="form-label" for="notif-recipient">Recipient ID</label>
+        <input type="number" name="recipientId" id="notif-recipient" class="form-control mb-2" min="1" value="@recipientId" required />
+        <partial name="_NotificationFields" />
+        <button type="submit" class="btn btn-primary">Send Notification</button>
+    </form>
+</section>

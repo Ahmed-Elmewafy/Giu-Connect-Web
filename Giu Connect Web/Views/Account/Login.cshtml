@@ -2,30 +2,21 @@
     ViewData["Title"] = "Login";
 }
 
-<div class="row justify-content-center mt-4">
-    <div class="col-md-5">
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <h3 class="card-title mb-3">GIU Germany Connect — Login</h3>
-                <form asp-action="Login" method="post">
-                    <div class="mb-3">
-                        <label class="form-label">Email</label>
-                        <input type="email" name="email" class="form-control" required />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Password</label>
-                        <input type="password" name="password" class="form-control" required />
-                    </div>
-                    <button type="submit" class="btn btn-primary w-100">Log In</button>
-                </form>
-                <div class="mt-3 text-center">
-                    <a asp-action="RegisterAdmin">Register as a new System Admin</a>
-                </div>
-            </div>
+<section class="auth-shell" aria-labelledby="login-heading">
+    <h1 class="card-title login-title" id="login-heading">Log in</h1>
+    <form asp-action="Login" method="post" data-no-confirm>
+        <div class="mb-3">
+            <label class="form-label" for="login-email">Email</label>
+            <input type="email" name="email" id="login-email" class="form-control" autocomplete="username" required />
         </div>
+        <div class="mb-3">
+            <label class="form-label" for="login-password">Password</label>
+            <input type="password" name="password" id="login-password" class="form-control" autocomplete="current-password" required />
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Log in</button>
+    </form>
+    <div class="auth-links">
+        <a asp-action="SetPassword">Existing user without a password? Create one here</a>
+        <a asp-action="RegisterAdmin">Register as a new System Admin</a>
     </div>
-</div>
-<div class="mt-3 text-center">
-    <a asp-action="SetPassword" class="d-block mb-1">Existing user without a password? Create one here</a>
-    <a asp-action="RegisterAdmin">Register as a new System Admin</a>
-</div>
+</section>

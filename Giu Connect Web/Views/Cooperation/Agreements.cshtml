@@ -1,0 +1,93 @@
+@using Giu_Connect_Web.Controllers
+@{
+    ViewData["Title"] = "Cooperation Agreements";
+    var universities = ViewBag.PartnerUniversities as List<LookupItem> ?? new();
+    var agreements = ViewBag.Agreements as List<LookupItem> ?? new();
+}
+
+<div class="page-heading">
+    <a class="back-link" asp-controller="Home" asp-action="Index">&larr; Dashboard</a>
+    <h1>Cooperation Agreements</h1>
+</div>
+
+<section class="panel" aria-labelledby="actions-heading">
+    <h2 id="actions-heading">What would you like to do?</h2>
+    <div class="action-buttons">
+        <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#action-create" aria-expanded="false" aria-controls="action-create">Create mobility agreement</button>
+        <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#action-status" aria-expanded="false" aria-controls="action-status">Update agreement status</button>
+        <a class="btn btn-outline-primary btn-compact" asp-action="Expiring">Expiring agreements</a>
+        <a class="btn btn-outline-primary btn-compact" asp-action="PartnerHistory">Partner history</a>
+    </div>
+
+    <div id="action-panels">
+        <div class="collapse action-panel" id="action-create" data-bs-parent="#action-panels">
+            <form asp-action="CreateMobilityAgreement" method="post" class="wide-form row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="ag-title">Title</label>
+                    <input type="text" name="title" id="ag-title" class="form-control" maxlength="200" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="ag-uni">Partner university</label>
+                    <select name="partnerUniId" id="ag-uni" class="form-select" required>
+                        <option value="">Select a partner university</option>
+                        @foreach (var u in universities)
+                        {
+                            <option value="@u.Id">@u.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="ag-scope">Scope</label>
+                    <textarea name="scope" id="ag-scope" class="form-control" rows="2" maxlength="500" required></textarea>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="ag-start">Start date</label>
+                    <input type="date" name="startDate" id="ag-start" class="form-control" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="ag-end">End date</label>
+                    <input type="date" name="endDate" id="ag-end" class="form-control" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="ag-seats">Seat quota</label>
+                    <input type="number" min="1" name="seatQuota" id="ag-seats" class="form-control" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="ag-tuition">Tuition arrangement</label>
+                    <input type="text" name="tuitionArrangement" id="ag-tuition" class="form-control" maxlength="300" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="ag-exchange">Exchange terms</label>
+                    <textarea name="exchangeTerms" id="ag-exchange" class="form-control" rows="2" maxlength="500" required></textarea>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="ag-double">Double degree terms</label>
+                    <textarea name="doubleDegreeTerms" id="ag-double" class="form-control" rows="2" maxlength="500" required></textarea>
+                </div>
+                <div class="col-12"><button type="submit" class="btn btn-primary btn-compact">Create agreement</button></div>
+            </form>
+        </div>
+
+        <div class="collapse action-panel" id="action-status" data-bs-parent="#action-panels">
+            <form asp-action="UpdateAgreementStatus" method="post">
+                <label class="form-label" for="st-agreement">Agreement</label>
+                <select name="agreementId" id="st-agreement" class="form-select mb-2" required>
+                    <option value="">Select an agreement</option>
+                    @foreach (var a in agreements)
+                    {
+                        <option value="@a.Id">@a.Name</option>
+                    }
+                </select>
+                <label class="form-label" for="st-status">New status</label>
+                <select name="status" id="st-status" class="form-select mb-3" required>
+                    <option value="">Select a status</option>
+                    @foreach (var s in CooperationController.AgreementStatuses)
+                    {
+                        <option value="@s">@s</option>
+                    }
+                </select>
+                <button type="submit" class="btn btn-primary btn-compact">Update status</button>
+            </form>
+        </div>
+    </div>
+</section>

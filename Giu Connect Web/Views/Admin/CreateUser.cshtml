@@ -1,29 +1,125 @@
-﻿@{
-    ViewData["Title"] = "Login";
+@{
+    ViewData["Title"] = "Create User";
+    var programs = ViewBag.Programs as List<Giu_Connect_Web.Models.Program> ?? new();
+    var departments = ViewBag.Departments as List<Department> ?? new();
+    var partnerDepartments = ViewBag.PartnerDepartments as List<PartnerDepartment> ?? new();
 }
 
-<div class="row justify-content-center mt-4">
-    <div class="col-md-5">
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <h3 class="card-title mb-3">GIU Germany Connect — Login</h3>
-                <form asp-action="Login" method="post">
-                    <div class="mb-3">
-                        <label class="form-label">Email</label>
-                        <input type="email" name="email" class="form-control" required />
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Password</label>
-                        <input type="password" name="password" class="form-control" required />
-                    </div>
-                    <button type="submit" class="btn btn-primary w-100">Log In</button>
-                </form>
+<div class="page-heading">
+    <a class="back-link" asp-controller="Home" asp-action="Index">&larr; Dashboard</a>
+    <h1>Create User</h1>
+</div>
 
-                <div class="mt-3 text-center">
-                    <a asp-action="SetPassword" class="d-block mb-1">Existing user without a password? Create one here</a>
-                    <a asp-action="RegisterAdmin">Register as a new System Admin</a>
+<section class="panel">
+    <h2>Choose the type of user</h2>
+    <ul class="nav role-picker mb-4" role="tablist">
+        <li role="presentation"><button class="btn btn-outline-primary active" data-bs-toggle="tab" data-bs-target="#tab-student" type="button" role="tab" aria-controls="tab-student" aria-selected="true">Student</button></li>
+        <li role="presentation"><button class="btn btn-outline-primary" data-bs-toggle="tab" data-bs-target="#tab-academic" type="button" role="tab" aria-controls="tab-academic" aria-selected="false">GIU Academic</button></li>
+        <li role="presentation"><button class="btn btn-outline-primary" data-bs-toggle="tab" data-bs-target="#tab-professor" type="button" role="tab" aria-controls="tab-professor" aria-selected="false">Partner Professor</button></li>
+        <li role="presentation"><button class="btn btn-outline-primary" data-bs-toggle="tab" data-bs-target="#tab-company" type="button" role="tab" aria-controls="tab-company" aria-selected="false">Company Representative</button></li>
+    </ul>
+
+    <div class="tab-content">
+        <div class="tab-pane fade show active" id="tab-student" role="tabpanel">
+            <form asp-action="AddStudent" method="post" class="row g-3">
+                <partial name="_PersonFields" model="@("student")" />
+                <div class="col-md-6">
+                    <label class="form-label" for="student-no">Student Number</label>
+                    <input type="text" name="studentNo" id="student-no" class="form-control" maxlength="20" required />
                 </div>
-            </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="student-program">Program</label>
+                    <select name="programId" id="student-program" class="form-select" required>
+                        <option value="">Select a program</option>
+                        @foreach (var p in programs)
+                        {
+                            <option value="@p.ProgramId">@p.Name (@p.DegreeLevel)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="student-semester">Current Semester</label>
+                    <input type="number" name="currentSemester" id="student-semester" class="form-control" min="1" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="student-gpa">GPA</label>
+                    <input type="number" name="gpa" id="student-gpa" class="form-control" min="0.70" max="5.00" step="0.01" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="student-language">Language Level</label>
+                    <input type="text" name="languageLevel" id="student-language" class="form-control" maxlength="30" placeholder="Example: B2" required />
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="student-cv">CV link</label>
+                    <input type="text" name="cv" id="student-cv" class="form-control" maxlength="300" placeholder="Optional" />
+                </div>
+                <div class="col-12"><button type="submit" class="btn btn-primary">Add Student</button></div>
+            </form>
+        </div>
+
+        <div class="tab-pane fade" id="tab-academic" role="tabpanel">
+            <form asp-action="AddGIUAcademic" method="post" class="row g-3">
+                <partial name="_PersonFields" model="@("academic")" />
+                <div class="col-md-6">
+                    <label class="form-label" for="academic-rank">Academic Rank</label>
+                    <input type="text" name="academicRank" id="academic-rank" class="form-control" maxlength="50" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="academic-dept">Department</label>
+                    <select name="deptId" id="academic-dept" class="form-select" required>
+                        <option value="">Select a department</option>
+                        @foreach (var d in departments)
+                        {
+                            <option value="@d.DeptId">@d.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12"><button type="submit" class="btn btn-primary">Add GIU Academic</button></div>
+            </form>
+        </div>
+
+        <div class="tab-pane fade" id="tab-professor" role="tabpanel">
+            <form asp-action="AddPartnerProfessor" method="post" class="row g-3">
+                <partial name="_PersonFields" model="@("professor")" />
+                <div class="col-md-6">
+                    <label class="form-label" for="professor-title">Title</label>
+                    <input type="text" name="title" id="professor-title" class="form-control" maxlength="50" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="professor-dept">Partner Department</label>
+                    <select name="pdeptId" id="professor-dept" class="form-select" required>
+                        <option value="">Select a partner department</option>
+                        @foreach (var d in partnerDepartments)
+                        {
+                            <option value="@d.PdeptId">@d.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12"><button type="submit" class="btn btn-primary">Add Partner Professor</button></div>
+            </form>
+        </div>
+
+        <div class="tab-pane fade" id="tab-company" role="tabpanel">
+            <form asp-action="AddCompanyRep" method="post" class="row g-3">
+                <partial name="_PersonFields" model="@("company")" />
+                <div class="col-md-6">
+                    <label class="form-label" for="company-name">Company Name</label>
+                    <input type="text" name="companyName" id="company-name" class="form-control" maxlength="150" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="company-sector">Sector</label>
+                    <input type="text" name="sector" id="company-sector" class="form-control" maxlength="100" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="company-position">Position</label>
+                    <input type="text" name="position" id="company-position" class="form-control" maxlength="100" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="company-location">Location</label>
+                    <input type="text" name="location" id="company-location" class="form-control" maxlength="100" required />
+                </div>
+                <div class="col-12"><button type="submit" class="btn btn-primary">Add Company Representative</button></div>
+            </form>
         </div>
     </div>
-</div>
+</section>

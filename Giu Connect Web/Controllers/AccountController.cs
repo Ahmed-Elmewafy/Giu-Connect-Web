@@ -1,17 +1,17 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using System.Data;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Giu_Connect_Web.Models; // Check your Models folder namespace
 
 namespace Giu_Connect_Web.Controllers
 {
-    public class AccountController : Controller
+    public class AccountController : PortalController
     {
-        private readonly GiuConnectContext _context;
         private readonly IWebHostEnvironment _env;
 
-        public AccountController(GiuConnectContext context, IWebHostEnvironment env)
+        public AccountController(GiuConnectContext context, IWebHostEnvironment env) : base(context)
         {
-            _context = context;
             _env = env;
         }
 
@@ -62,7 +62,6 @@ namespace Giu_Connect_Web.Controllers
             HttpContext.Session.SetString("ProfilePic", person.ProfilePicture ?? "");
             HttpContext.Session.SetString("Roles", string.Join(",", roles));
 
-            TempData["Success"] = $"Welcome back, {person.FullName}!";
             return RedirectToAction("Index", "Home");
         }
 
@@ -81,21 +80,40 @@ namespace Giu_Connect_Web.Controllers
                 return View();
             }
 
-            if (await _context.People.AnyAsync(p => p.Email == email))
+            var trimmedName = fullName.Trim();
+            var trimmedEmail = email.Trim();
+            var trimmedPhone = phone.Trim();
+
+            if (await _context.People.AnyAsync(p => p.Email == trimmedEmail))
             {
                 TempData["Error"] = "Registration failed: Email is already in use. Please enter a different email address.";
                 return View();
             }
 
-            if (await _context.People.AnyAsync(p => p.Phone == phone))
+            if (await _context.People.AnyAsync(p => p.Phone == trimmedPhone))
             {
                 TempData["Error"] = "Registration failed: Phone number is already in use. Please enter a different phone number.";
                 return View();
             }
 
-            await _context.Database.ExecuteSqlRawAsync(
-                "EXEC RegisterSystemAdmin @p0, @p1, @p2, @p3",
-                fullName, email, phone, password);
+            try
+            {
+                _context.People.Add(new Person
+                {
+                    FullName = trimmedName,
+                    Email = trimmedEmail,
+                    Phone = trimmedPhone,
+                    Password = password,
+                    AccountStatus = "Active"
+                });
+                await _context.SaveChangesAsync();
+            }
+            catch (Exception ex)
+            {
+                var reason = (ex.InnerException ?? ex).Message;
+                TempData["Error"] = $"Registration failed: {reason} Please check the entered values and try again.";
+                return View();
+            }
 
             TempData["Success"] = "System Admin account created successfully! You can now log in.";
             return RedirectToAction("Login");
@@ -106,11 +124,18 @@ namespace Giu_Connect_Web.Controllers
 
         // POST: /Account/SetPassword
         [HttpPost]
-        public async Task<IActionResult> SetPassword(string email, string phone, string newPassword)
+        public async Task<IActionResult> SetPassword(string email, string phone, string newPassword, string confirmPassword)
         {
-            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(phone) || string.IsNullOrWhiteSpace(newPassword))
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(phone) ||
+                string.IsNullOrWhiteSpace(newPassword) || string.IsNullOrWhiteSpace(confirmPassword))
             {
-                TempData["Error"] = "All fields are required. Please enter your email, registered phone number, and new password.";
+                TempData["Error"] = "All fields are required. Please enter your email, registered phone number, new password, and confirm it.";
+                return View();
+            }
+
+            if (newPassword != confirmPassword)
+            {
+                TempData["Error"] = "Passwords do not match. Please re-enter the same password in both fields.";
                 return View();
             }
 
@@ -134,38 +159,125 @@ namespace Giu_Connect_Web.Controllers
             TempData["Success"] = "Password created successfully! You can now log in with your new password.";
             return RedirectToAction("Login");
         }
+        // GET: /Account/Profile
+        [HttpGet]
+        public async Task<IActionResult> Profile()
+        {
+            if (CurrentPersonId is not int me) return RedirectToAction("Login");
+            if (IsAdmin()) return RedirectToAction("Index", "Home");
+
+            var person = await _context.People.AsNoTracking().FirstOrDefaultAsync(p => p.PersonId == me);
+            if (person == null) return RedirectToAction("Logout");
+            ViewBag.Person = person;
+
+            if (HasRole("Student"))
+            {
+                var (profile, profileError) = await TryQueryAsync("SELECT * FROM dbo.ViewMyProfile(@id)",
+                    "Could not load your student profile", new SqlParameter("@id", me));
+                ViewBag.Profile = profile;
+                ViewBag.ProfileError = profileError;
+                ViewBag.Student = await _context.Students.AsNoTracking().FirstOrDefaultAsync(s => s.PersonId == me);
+                ViewBag.Courses = await _context.Courses.AsNoTracking().OrderBy(c => c.Code).ToListAsync();
+                ViewBag.Skills = await _context.Skills.AsNoTracking().OrderBy(s => s.Name).ToListAsync();
+
+                // ViewMyFields(@person_id) and the student's interests
+                var (fields, _) = await TryQueryAsync("SELECT * FROM dbo.ViewMyFields(@id)", "Could not load your fields", new SqlParameter("@id", me));
+                ViewBag.MyFields = fields?.Rows.Cast<DataRow>().Select(r => r[0]?.ToString() ?? "").Where(n => n != "").ToList();
+                ViewBag.Interests = await _context.StudentInterests.AsNoTracking().Where(i => i.PersonId == me)
+                    .OrderBy(i => i.Interest).Select(i => i.Interest).ToListAsync();
+            }
+            if (HasRole("CompanyRep"))
+            {
+                ViewBag.Company = await _context.CompanyReps.AsNoTracking().FirstOrDefaultAsync(c => c.PersonId == me);
+            }
+
+            return View();
+        }
+
+        private static readonly string[] AllowedImageTypes = { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
+        private const long MaxImageBytes = 2 * 1024 * 1024;
+
         // POST: /Account/UploadProfilePicture (Bonus)
         [HttpPost]
-        public async Task<IActionResult> UploadProfilePicture(IFormFile picture)
+        public async Task<IActionResult> UploadProfilePicture(IFormFile? picture)
         {
             int? personId = HttpContext.Session.GetInt32("PersonId");
             if (personId == null) return RedirectToAction("Login");
+            if (IsAdmin()) return RedirectToAction("Index", "Home");
 
             if (picture == null || picture.Length == 0)
             {
-                TempData["Error"] = "Upload failed: Please select a valid image file.";
-                return RedirectToAction("Index", "Home");
+                TempData["Error"] = "Upload failed: Please choose an image file first.";
+                return RedirectToAction("Profile");
             }
+
+            string extension = Path.GetExtension(picture.FileName).ToLowerInvariant();
+            if (!AllowedImageTypes.Contains(extension) || !picture.ContentType.StartsWith("image/"))
+            {
+                TempData["Error"] = "Upload failed: The file must be a JPG, PNG, WEBP or GIF image.";
+                return RedirectToAction("Profile");
+            }
+            if (picture.Length > MaxImageBytes)
+            {
+                TempData["Error"] = "Upload failed: The image is larger than 2 MB. Choose a smaller image.";
+                return RedirectToAction("Profile");
+            }
+
+            var person = await _context.People.FindAsync(personId.Value);
+            if (person == null) return RedirectToAction("Logout");
 
             string folder = Path.Combine(_env.WebRootPath, "uploads");
             Directory.CreateDirectory(folder);
-            string fileName = $"user_{personId}_{Guid.NewGuid():N}{Path.GetExtension(picture.FileName)}";
+            string fileName = $"user_{personId}_{Guid.NewGuid():N}{extension}";
             using (var stream = new FileStream(Path.Combine(folder, fileName), FileMode.Create))
             {
                 await picture.CopyToAsync(stream);
             }
 
-            string url = "/uploads/" + fileName;
-            var person = await _context.People.FindAsync(personId.Value);
-            if (person != null)
+            // Remove the previous picture file so old uploads do not pile up
+            string? oldPicture = person.ProfilePicture;
+            if (!string.IsNullOrEmpty(oldPicture) && oldPicture.StartsWith("/uploads/"))
             {
-                person.ProfilePicture = url;
-                await _context.SaveChangesAsync();
-                HttpContext.Session.SetString("ProfilePic", url);
+                string oldPath = Path.Combine(folder, Path.GetFileName(oldPicture));
+                if (System.IO.File.Exists(oldPath)) System.IO.File.Delete(oldPath);
             }
 
+            string url = "/uploads/" + fileName;
+            person.ProfilePicture = url;
+            await _context.SaveChangesAsync();
+            HttpContext.Session.SetString("ProfilePic", url);
+
             TempData["Success"] = "Profile picture updated successfully.";
-            return RedirectToAction("Index", "Home");
+            return RedirectToAction("Profile");
+        }
+
+        // POST: /Account/RemoveProfilePicture (Bonus)
+        [HttpPost]
+        public async Task<IActionResult> RemoveProfilePicture()
+        {
+            int? personId = HttpContext.Session.GetInt32("PersonId");
+            if (personId == null) return RedirectToAction("Login");
+            if (IsAdmin()) return RedirectToAction("Index", "Home");
+
+            var person = await _context.People.FindAsync(personId.Value);
+            if (person == null) return RedirectToAction("Logout");
+            if (string.IsNullOrEmpty(person.ProfilePicture))
+            {
+                TempData["Error"] = "There is no profile picture to remove.";
+                return RedirectToAction("Profile");
+            }
+
+            if (person.ProfilePicture.StartsWith("/uploads/"))
+            {
+                string path = Path.Combine(_env.WebRootPath, "uploads", Path.GetFileName(person.ProfilePicture));
+                if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
+            }
+            person.ProfilePicture = null;
+            await _context.SaveChangesAsync();
+            HttpContext.Session.SetString("ProfilePic", "");
+
+            TempData["Success"] = "Profile picture removed.";
+            return RedirectToAction("Profile");
         }
 
         // GET: /Account/Logout

@@ -1,0 +1,103 @@
+@using System.Data
+@using Giu_Connect_Web.Controllers
+@{
+    ViewData["Title"] = "Browse Opportunities";
+    var type = ViewBag.Type as string;
+    var location = ViewBag.Location as string;
+    var closingWithin = ViewBag.ClosingWithin as int?;
+    var eligibleOnly = ViewBag.EligibleOnly as bool? ?? false;
+    var freeSeatsOnly = ViewBag.FreeSeatsOnly as bool? ?? false;
+    var search = ViewBag.Search as string;
+    var table = ViewBag.Opportunities as DataTable;
+    var error = ViewBag.Error as string;
+    var anyFilter = type != null || location != null || closingWithin != null || eligibleOnly || freeSeatsOnly || search != null;
+    var closingChoices = new[] { (7, "Next 7 days"), (30, "Next 30 days"), (90, "Next 3 months") };
+}
+
+<div class="page-heading">
+    <a class="back-link" asp-controller="Home" asp-action="Index">&larr; Dashboard</a>
+    <h1>Browse Opportunities</h1>
+</div>
+
+<div id="opportunities-app" data-ajax-region>
+    <section class="panel filter-panel" aria-labelledby="filter-heading">
+        <h2 id="filter-heading">Filters</h2>
+        <form asp-action="Opportunities" method="get" data-ajax data-auto-submit class="filter-form">
+            <div class="filter-field">
+                <label class="form-label" for="f-type">Type</label>
+                <select name="type" id="f-type" class="form-select">
+                    <option value="">All types</option>
+                    @foreach (var t in StudentsController.OpportunityTypes)
+                    {
+                        <option value="@t" selected="@(type == t)">@(t)s</option>
+                    }
+                </select>
+            </div>
+            <div class="filter-field">
+                <label class="form-label" for="f-location">Location</label>
+                <select name="location" id="f-location" class="form-select">
+                    <option value="">Any location</option>
+                    @foreach (var l in StudentsController.LocationModes)
+                    {
+                        <option value="@l" selected="@(location == l)">@l</option>
+                    }
+                </select>
+            </div>
+            <div class="filter-field">
+                <label class="form-label" for="f-closing">Applications close</label>
+                <select name="closingWithin" id="f-closing" class="form-select">
+                    <option value="">Any time</option>
+                    @foreach (var (days, label) in closingChoices)
+                    {
+                        <option value="@days" selected="@(closingWithin == days)">@label</option>
+                    }
+                </select>
+            </div>
+            <div class="filter-field filter-search">
+                <label class="form-label" for="f-search">Search</label>
+                <input type="search" name="search" id="f-search" class="form-control" value="@search" placeholder="Words in the title or description" />
+            </div>
+            <div class="filter-checks">
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" name="eligibleOnly" id="f-eligible" value="true" checked="@eligibleOnly" />
+                    <label class="form-check-label" for="f-eligible">Only ones I'm eligible for</label>
+                </div>
+                <div class="form-check form-switch">
+                    <input class="form-check-input" type="checkbox" role="switch" name="freeSeatsOnly" id="f-seats" value="true" checked="@freeSeatsOnly" />
+                    <label class="form-check-label" for="f-seats">Only ones with free seats</label>
+                </div>
+            </div>
+            <div class="filter-buttons">
+                <button type="submit" class="btn btn-primary btn-compact">Apply filters</button>
+                @if (anyFilter)
+                {
+                    <a asp-action="Opportunities" data-ajax class="btn btn-outline-primary btn-compact">Clear filters</a>
+                }
+            </div>
+        </form>
+    </section>
+
+    <h2 class="section-title">
+        Open opportunities
+        @if (table != null)
+        {
+            <span class="result-count">@table.Rows.Count found</span>
+        }
+    </h2>
+    @{
+        Func<DataRow, HelperResult> actions = @<text>
+            @if (item["__id"] is int id)
+            {
+                <a asp-action="Opportunity" asp-route-id="@id" class="btn btn-sm btn-outline-primary">View details</a>
+            }
+        </text>;
+    }
+    <partial name="_ResultTable" model="@(new ResultTable
+    {
+        Table = table,
+        Error = error,
+        Label = "Opportunities",
+        EmptyMessage = anyFilter ? "No open opportunities match these filters. Try removing some of them." : "There are no open opportunities right now.",
+        Actions = actions
+    })" />
+</div>

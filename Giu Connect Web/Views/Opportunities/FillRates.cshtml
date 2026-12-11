@@ -1,0 +1,17 @@
+@{
+    ViewData["Title"] = "Opportunity Fill Rates";
+}
+
+<div class="page-heading">
+    <a asp-action="Index" class="back-link">&larr; Back to opportunities</a>
+    <h1>Opportunity Fill Rates</h1>
+</div>
+
+<p class="text-muted">How full every open opportunity is, based on accepted applications.</p>
+<partial name="_ResultTable" model="@(new ResultTable
+{
+    Table = ViewBag.FillRates as DataTable,
+    Error = ViewBag.Error as string,
+    Label = "Fill rates",
+    EmptyMessage = "There are no open opportunities right now."
+})" />

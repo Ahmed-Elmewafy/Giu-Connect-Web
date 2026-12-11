@@ -1,70 +1,281 @@
-﻿@using System.Data
-@using Giu_Connect_Web.Models
+@using System.Data
+@using Giu_Connect_Web.Controllers
 @{
     ViewData["Title"] = "Manage Users";
-    var users = ViewBag.AllUsers as List<Person> ?? new List<Person>();
+    var stats = ViewBag.Stats as DataTable;
+    var statsError = ViewBag.StatsError as string;
+    var role = ViewBag.Role as string;
+    var searchId = ViewBag.SearchId as int?;
+    var searchError = ViewBag.SearchError as string;
+    var selected = ViewBag.SelectedPerson as Person;
     var details = ViewBag.PersonDetails as DataTable;
+    var isSelf = ViewBag.IsSelf as bool? ?? false;
+    var showAll = ViewBag.ShowAll as bool? ?? false;
+    var roleUsers = ViewBag.RoleUsers as List<Person> ?? new List<Person>();
+    var canProvide = role == "GIUAcademic" || role == "PartnerProfessor" || role == "CompanyRep";
+
+    // Output of the Milestone 2 function ViewPersonInfo, grouped into categories by column name
+    var info = details != null && details.Rows.Count > 0 ? details.Rows[0] : null;
+    string? Val(string column)
+    {
+        if (info == null || !details!.Columns.Contains(column) || info[column] == DBNull.Value) return null;
+        var v = info[column];
+        var text = v is decimal d ? d.ToString("0.00") : v.ToString();
+        return string.IsNullOrWhiteSpace(text) ? null : text;
+    }
+    string WithName(string? id, string? name) => id == null ? "-" : string.IsNullOrWhiteSpace(name) ? $"#{id}" : name;
+    var groups = new List<(string title, List<(string label, string? value)> items)>
+    {
+        ("Personal information", new() { ("Person ID", Val("person_id")), ("Full name", Val("full_name")), ("Email", Val("email")), ("Phone", Val("phone")) }),
+        ("Account", new() { ("Status", Val("account_status")), ("Role", Val("role")),
+            ("Thesis topic provider", selected?.TopicProvider != null ? "Yes" : "No"),
+            ("Interviewer", selected?.Interviewer != null ? $"Yes ({selected.Interviewer.Role})" : "No") }),
+        ("Student details", new() { ("Student number", Val("student_no")), ("Current semester", Val("current_semester")), ("GPA", Val("gpa")),
+            ("Language level", Val("language_level")), ("CV", Val("cv")), ("Program", Val("program_id") == null ? null : WithName(Val("program_id"), ViewBag.ProgramName as string)),
+            ("Interests", Val("Interests")) }),
+        ("GIU academic details", new() { ("Academic rank", Val("academic_rank")), ("Department", Val("dept_id") == null ? null : WithName(Val("dept_id"), ViewBag.DeptName as string)) }),
+        ("Partner professor details", new() { ("Title", Val("title")), ("Partner department", Val("pdept_id") == null ? null : WithName(Val("pdept_id"), ViewBag.PdeptName as string)) }),
+        ("Company representative details", new() { ("Company", Val("company_name")), ("Sector", Val("sector")), ("Position", Val("position")), ("Location", Val("location")) })
+    };
+
+    string StatusClass(string status) => status == "Active" ? "bg-success" : status == "Suspended" ? "bg-danger" : "bg-secondary";
 }
 
-<h2>Manage Users & View Complete Info</h2>
+<div class="page-heading">
+    <a class="back-link" asp-controller="Home" asp-action="Index">&larr; Dashboard</a>
+    <h1>Manage Users</h1>
+</div>
 
-@if (details != null && details.Rows.Count > 0)
-{
-    var row = details.Rows[0];
-    <div class="card border-primary mb-4">
-        <div class="card-header bg-primary text-white">
-            Complete Information: @row["full_name"] (@row["role"])
-        </div>
-        <div class="card-body">
-            <div class="row">
-                @foreach (DataColumn col in details.Columns)
+<div id="users-app" data-ajax-region>
+    @* User story 22: GetUserStatsByRole *@
+    <section aria-labelledby="stats-heading">
+        <h2 class="section-title" id="stats-heading">Portal users by role</h2>
+        @if (statsError != null)
+        {
+            <div class="alert alert-danger">@statsError</div>
+        }
+        else if (stats != null && stats.Rows.Count > 0)
+        {
+            <div class="stat-grid">
+                @foreach (DataRow s in stats.Rows)
                 {
-                    if (row[col] != DBNull.Value && !string.IsNullOrWhiteSpace(row[col].ToString()) && col.ColumnName != "password")
-                    {
-                        <div class="col-md-4 mb-2">
-                            <strong>@col.ColumnName:</strong> @row[col]
-                        </div>
-                    }
+                    <div class="stat-card">
+                        <div class="stat-role">@s[0]</div>
+                        <span class="stat-total">@s[1]</span>
+                        <span class="stat-active">@(stats.Columns.Count > 2 ? $"{s[2]} active" : "")</span>
+                    </div>
                 }
             </div>
-        </div>
-    </div>
-}
-
-<table class="table table-bordered table-striped">
-    <thead>
-        <tr>
-            <th>ID</th>
-            <th>Full Name</th>
-            <th>Email</th>
-            <th>Status</th>
-            <th>Details</th>
-            <th>Change Status</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var u in users)
-        {
-            <tr>
-                <td>@u.PersonId</td>
-                <td>@u.FullName</td>
-                <td>@u.Email</td>
-                <td><span class="badge bg-info text-dark">@u.AccountStatus</span></td>
-                <td>
-                    <a asp-action="Users" asp-route-selectedPersonId="@u.PersonId" class="btn btn-sm btn-outline-primary">View Full Info</a>
-                </td>
-                <td>
-                    <form asp-action="UpdateStatus" method="post" class="d-flex gap-1">
-                        <input type="hidden" name="personId" value="@u.PersonId" />
-                        <select name="accountStatus" class="form-select form-select-sm" style="width: 140px;">
-                            <option value="Active" selected="@(u.AccountStatus == "Active")">Active</option>
-                            <option value="Not Active" selected="@(u.AccountStatus == "Not Active")">Not Active</option>
-                            <option value="Suspended" selected="@(u.AccountStatus == "Suspended")">Suspended</option>
-                        </select>
-                        <button type="submit" class="btn btn-sm btn-warning">Update</button>
-                    </form>
-                </td>
-            </tr>
         }
-    </tbody>
-</table>
+        else
+        {
+            <p class="text-muted">No user statistics available.</p>
+        }
+    </section>
+
+    <section class="panel" aria-labelledby="role-heading">
+        <h2 id="role-heading">1. Choose a role</h2>
+        <div class="role-picker">
+            @foreach (var r in AdminController.UserRoles)
+            {
+                <a asp-action="Users" asp-route-role="@r.Key" data-ajax class="btn btn-outline-primary btn-compact @(role == r.Key ? "active" : "")"
+                   aria-current="@(role == r.Key ? "true" : null)">@r.Value</a>
+            }
+        </div>
+    </section>
+
+    @if (role != null)
+    {
+        <section class="panel" aria-labelledby="search-heading">
+            <h2 id="search-heading">2. Find @AdminController.UserRoles[role].ToLower()</h2>
+            <form asp-action="Users" method="get" data-ajax data-scroll-to="#selected-user" class="search-form">
+                <input type="hidden" name="role" value="@role" />
+                <label class="form-label" for="search-id">Search by ID</label>
+                <div class="input-group search-group">
+                    <input type="number" min="1" name="searchId" id="search-id" class="form-control" value="@searchId" placeholder="Enter person ID" required />
+                    <button type="submit" class="btn btn-primary btn-compact">Search</button>
+                </div>
+            </form>
+            <a asp-action="Users" asp-route-role="@role" asp-route-showAll="true" data-ajax data-scroll-to="#all-users" class="btn btn-outline-primary btn-compact mt-3">Show all</a>
+        </section>
+
+        @if (searchError != null)
+        {
+            <div class="alert alert-danger" id="selected-user">@searchError</div>
+        }
+
+        @if (selected != null && info != null)
+        {
+            <div id="selected-user">
+                <section class="panel" aria-labelledby="actions-heading">
+                    <h2 id="actions-heading">Actions for @selected.FullName</h2>
+                    @if (isSelf)
+                    {
+                        <p class="text-muted">This is your own account. Status changes are disabled to avoid locking yourself out.</p>
+                    }
+                    <div class="action-buttons">
+                        @if (!isSelf)
+                        {
+                            <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#action-status" aria-expanded="false" aria-controls="action-status">Account status</button>
+                        }
+                        <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#action-contact" aria-expanded="false" aria-controls="action-contact">Contact details</button>
+                        <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#action-notify" aria-expanded="false" aria-controls="action-notify">Send notification</button>
+                        @if (canProvide)
+                        {
+                            <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#action-topic" aria-expanded="false" aria-controls="action-topic">Topic provider</button>
+                            <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#action-interviewer" aria-expanded="false" aria-controls="action-interviewer">Interviewer</button>
+                        }
+                    </div>
+
+                    <div id="action-panels">
+                        @if (!isSelf)
+                        {
+                            <div class="collapse action-panel" id="action-status" data-bs-parent="#action-panels">
+                                <form asp-action="UpdateStatus" method="post" data-ajax>
+                                    <input type="hidden" name="personId" value="@selected.PersonId" />
+                                    <input type="hidden" name="role" value="@role" />
+                                    <label class="form-label" for="status-select">Account status</label>
+                                    <select name="accountStatus" id="status-select" class="form-select mb-3">
+                                        <option value="Active" selected="@(selected.AccountStatus == "Active")">Active</option>
+                                        <option value="Not Active" selected="@(selected.AccountStatus == "Not Active")">Not Active</option>
+                                        <option value="Suspended" selected="@(selected.AccountStatus == "Suspended")">Suspended</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-primary btn-compact">Update status</button>
+                                </form>
+                            </div>
+                        }
+
+                        <div class="collapse action-panel" id="action-contact" data-bs-parent="#action-panels">
+                            <form asp-action="UpdateContact" method="post" data-ajax>
+                                <input type="hidden" name="personId" value="@selected.PersonId" />
+                                <input type="hidden" name="role" value="@role" />
+                                <label class="form-label" for="contact-email">Email</label>
+                                <input type="email" name="email" id="contact-email" class="form-control mb-2" maxlength="150" value="@selected.Email" required />
+                                <label class="form-label" for="contact-phone">Phone</label>
+                                <input type="text" name="phone" id="contact-phone" class="form-control mb-3" maxlength="30" value="@selected.Phone" required />
+                                <button type="submit" class="btn btn-primary btn-compact">Update contact</button>
+                            </form>
+                        </div>
+
+                        <div class="collapse action-panel" id="action-notify" data-bs-parent="#action-panels">
+                            <form asp-action="SendNotification" method="post" data-ajax>
+                                <input type="hidden" name="recipientId" value="@selected.PersonId" />
+                                <input type="hidden" name="returnRole" value="@role" />
+                                <partial name="_NotificationFields" />
+                                <button type="submit" class="btn btn-primary btn-compact mt-1">Send</button>
+                            </form>
+                        </div>
+
+                        @if (canProvide)
+                        {
+                            <div class="collapse action-panel" id="action-topic" data-bs-parent="#action-panels">
+                                @if (selected.TopicProvider != null)
+                                {
+                                    <p class="mb-0">Already allowed to submit thesis topics.</p>
+                                }
+                                else
+                                {
+                                    <form asp-action="RegisterTopicProvider" method="post" data-ajax>
+                                        <input type="hidden" name="personId" value="@selected.PersonId" />
+                                        <input type="hidden" name="role" value="@role" />
+                                        <p>Allow this person to submit thesis topics.</p>
+                                        <button type="submit" class="btn btn-primary btn-compact">Register as topic provider</button>
+                                    </form>
+                                }
+                            </div>
+
+                            <div class="collapse action-panel" id="action-interviewer" data-bs-parent="#action-panels">
+                                @if (selected.Interviewer != null)
+                                {
+                                    <p class="mb-0">Already registered as an interviewer (@selected.Interviewer.Role).</p>
+                                }
+                                else
+                                {
+                                    <form asp-action="RegisterInterviewer" method="post" data-ajax>
+                                        <input type="hidden" name="personId" value="@selected.PersonId" />
+                                        <input type="hidden" name="role" value="@role" />
+                                        <label class="form-label" for="interviewer-role">Interviewer role</label>
+                                        <input type="text" name="interviewerRole" id="interviewer-role" class="form-control mb-3" maxlength="100" required />
+                                        <button type="submit" class="btn btn-primary btn-compact">Register as interviewer</button>
+                                    </form>
+                                }
+                            </div>
+                        }
+                    </div>
+                </section>
+
+                <section class="card admin-detail" aria-labelledby="details-heading">
+                    <div class="card-header" id="details-heading">
+                        @selected.FullName
+                        <span class="badge ms-2 @StatusClass(selected.AccountStatus)">@selected.AccountStatus</span>
+                    </div>
+                    <div class="card-body">
+                        @if (info == null)
+                        {
+                            <p class="mb-0">No details returned for this person.</p>
+                        }
+                        else
+                        {
+                            @foreach (var g in groups)
+                            {
+                                // Personal and account details always show; role sections only when the person has that role
+                                var isRoleGroup = g.title != "Personal information" && g.title != "Account";
+                                if (isRoleGroup && g.items.All(i => i.value == null)) continue;
+                                <div class="detail-group">
+                                    <h3>@g.title</h3>
+                                    <dl class="detail-list">
+                                        @foreach (var item in g.items)
+                                        {
+                                            <div><dt>@item.label</dt><dd>@(item.value ?? "-")</dd></div>
+                                        }
+                                    </dl>
+                                </div>
+                            }
+                        }
+                    </div>
+                </section>
+            </div>
+        }
+
+        @if (showAll)
+        {
+            <h2 class="section-title" id="all-users">All @AdminController.UserRoles[role].ToLower() (@roleUsers.Count)</h2>
+            @if (roleUsers.Count == 0)
+            {
+                <p class="text-muted">There are no @AdminController.UserRoles[role].ToLower() yet.</p>
+            }
+            else
+            {
+                <div class="admin-table-wrap" role="region" aria-label="Users table" tabindex="0">
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th scope="col">ID</th>
+                                <th scope="col">Full Name</th>
+                                <th scope="col">Email</th>
+                                <th scope="col">Phone</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var u in roleUsers)
+                            {
+                                <tr>
+                                    <td>@u.PersonId</td>
+                                    <td>@u.FullName</td>
+                                    <td>@u.Email</td>
+                                    <td>@u.Phone</td>
+                                    <td><span class="badge @StatusClass(u.AccountStatus)">@u.AccountStatus</span></td>
+                                    <td>
+                                        <a asp-action="Users" asp-route-role="@role" asp-route-searchId="@u.PersonId" data-ajax data-scroll-to="#selected-user" class="btn btn-sm btn-outline-primary">View &amp; manage</a>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        }
+    }
+</div>

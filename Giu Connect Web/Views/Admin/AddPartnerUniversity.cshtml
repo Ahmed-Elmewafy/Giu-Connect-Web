@@ -1,0 +1,43 @@
+@{
+    ViewData["Title"] = "Add Partner University";
+}
+
+<div class="page-heading">
+    <a class="back-link" asp-controller="Home" asp-action="Index">&larr; Dashboard</a>
+    <h1>Add Partner University</h1>
+</div>
+
+<section class="panel">
+    <form asp-action="AddPartnerUniversity" method="post" class="row g-3">
+        <div class="col-md-6">
+            <label class="form-label" for="uni-name">University Name</label>
+            <input type="text" name="name" id="uni-name" class="form-control" maxlength="150" required />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="uni-country">Country</label>
+            <input type="text" name="country" id="uni-country" class="form-control" maxlength="60" required />
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="uni-city">City</label>
+            <input type="text" name="city" id="uni-city" class="form-control" maxlength="60" required />
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" for="uni-status">Partnership Status</label>
+            <select name="partnershipStatus" id="uni-status" class="form-select" required>
+                <option value="">Select status</option>
+                <option value="Active">Active</option>
+                <option value="Pending">Pending</option>
+                <option value="Inactive">Inactive</option>
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" for="uni-contact">Contact Info</label>
+            <input type="text" name="contactInfo" id="uni-contact" class="form-control" maxlength="300" required />
+        </div>
+        <div class="col-12">
+            <label class="form-label" for="uni-description">Description</label>
+            <textarea name="description" id="uni-description" class="form-control" rows="3" maxlength="500" placeholder="Optional"></textarea>
+        </div>
+        <div class="col-12"><button type="submit" class="btn btn-primary">Add Partner University</button></div>
+    </form>
+</section>

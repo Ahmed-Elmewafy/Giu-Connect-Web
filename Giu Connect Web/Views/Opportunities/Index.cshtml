@@ -1,0 +1,115 @@
+@using Giu_Connect_Web.Controllers
+@{
+    ViewData["Title"] = "Manage Opportunities";
+    var universities = ViewBag.Universities as List<LookupItem> ?? new();
+    var programs = ViewBag.Programs as List<LookupItem> ?? new();
+    var agreements = ViewBag.Agreements as List<LookupItem> ?? new();
+    var opportunities = ViewBag.OpportunityChoices as List<LookupItem> ?? new();
+}
+
+<div class="page-heading">
+    <a class="back-link" asp-controller="Home" asp-action="Index">&larr; Dashboard</a>
+    <h1>Manage Opportunities</h1>
+</div>
+
+<section class="panel" aria-labelledby="actions-heading">
+    <h2 id="actions-heading">What would you like to do?</h2>
+    <div class="action-buttons">
+        <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#action-short" aria-expanded="false" aria-controls="action-short">Create short program</button>
+        <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#action-eligible" aria-expanded="false" aria-controls="action-eligible">Add eligible program</button>
+        <a class="btn btn-outline-primary btn-compact" asp-action="Applications">Review applications</a>
+        <a class="btn btn-outline-primary btn-compact" asp-action="FillRates">Fill rates</a>
+    </div>
+
+    <div id="action-panels">
+        <div class="collapse action-panel" id="action-short" data-bs-parent="#action-panels">
+            <form asp-action="CreateShortProgram" method="post" class="wide-form row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="sp-title">Title</label>
+                    <input type="text" name="title" id="sp-title" class="form-control" maxlength="200" placeholder="Example: Summer School in AI" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="sp-duration">Kind and duration</label>
+                    <input type="text" name="duration" id="sp-duration" class="form-control" maxlength="50" placeholder="Example: 2-week workshop" required />
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="sp-description">Description</label>
+                    <textarea name="description" id="sp-description" class="form-control" rows="3" maxlength="1000" required></textarea>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="sp-open">Applications open</label>
+                    <input type="date" name="appOpenDate" id="sp-open" class="form-control" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="sp-close">Applications close</label>
+                    <input type="date" name="appCloseDate" id="sp-close" class="form-control" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="sp-capacity">Capacity</label>
+                    <input type="number" min="1" name="capacity" id="sp-capacity" class="form-control" required />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="sp-mode">Location mode</label>
+                    <select name="locationMode" id="sp-mode" class="form-select" required>
+                        <option value="">Select a mode</option>
+                        @foreach (var m in OpportunitiesController.LocationModes)
+                        {
+                            <option value="@m">@m</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-8">
+                    <label class="form-label" for="sp-location">Location</label>
+                    <input type="text" name="location" id="sp-location" class="form-control" maxlength="100" placeholder="Example: Berlin campus" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="sp-host">Host university</label>
+                    <select name="hostUniId" id="sp-host" class="form-select" required>
+                        <option value="">Select a university</option>
+                        @foreach (var u in universities)
+                        {
+                            <option value="@u.Id">@u.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="sp-agreement">Cooperation agreement</label>
+                    <select name="agreementId" id="sp-agreement" class="form-select">
+                        <option value="">No agreement (optional)</option>
+                        @foreach (var a in agreements)
+                        {
+                            <option value="@a.Id">@a.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="sp-hosting">Hosting arrangements</label>
+                    <input type="text" name="hostingArrangements" id="sp-hosting" class="form-control" maxlength="300" required />
+                </div>
+                <div class="col-12"><button type="submit" class="btn btn-primary btn-compact">Create short program</button></div>
+            </form>
+        </div>
+
+        <div class="collapse action-panel" id="action-eligible" data-bs-parent="#action-panels">
+            <form asp-action="AddEligibleProgram" method="post">
+                <label class="form-label" for="ep-opp">Opportunity</label>
+                <select name="oppId" id="ep-opp" class="form-select mb-2" required>
+                    <option value="">Select an opportunity</option>
+                    @foreach (var o in opportunities)
+                    {
+                        <option value="@o.Id">@o.Name</option>
+                    }
+                </select>
+                <label class="form-label" for="ep-program">Eligible degree program</label>
+                <select name="programId" id="ep-program" class="form-select mb-3" required>
+                    <option value="">Select a program</option>
+                    @foreach (var p in programs)
+                    {
+                        <option value="@p.Id">@p.Name</option>
+                    }
+                </select>
+                <button type="submit" class="btn btn-primary btn-compact">Add program</button>
+            </form>
+        </div>
+    </div>
+</section>

@@ -1,0 +1,47 @@
+@{
+    ViewData["Title"] = "My Research Projects";
+    var projects = ViewBag.ProjectChoices as List<LookupItem> ?? new();
+}
+
+<div class="page-heading">
+    <a class="back-link" asp-controller="Home" asp-action="Index">&larr; Dashboard</a>
+    <h1>My Research Projects</h1>
+</div>
+
+<section class="panel" aria-labelledby="actions-heading">
+    <h2 id="actions-heading">Actions</h2>
+    <div class="action-buttons">
+        <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#action-join" aria-expanded="false" aria-controls="action-join">Join a project</button>
+    </div>
+    <div class="collapse action-panel" id="action-join">
+        @if (projects.Count == 0)
+        {
+            <p class="mb-0">There are no other research projects to join right now.</p>
+        }
+        else
+        {
+            <form asp-action="Join" method="post">
+                <label class="form-label" for="j-project">Research project</label>
+                <select name="projectId" id="j-project" class="form-select mb-2" required>
+                    <option value="">Select a project</option>
+                    @foreach (var p in projects)
+                    {
+                        <option value="@p.Id">@p.Name</option>
+                    }
+                </select>
+                <label class="form-label" for="j-role">Your role</label>
+                <input type="text" name="role" id="j-role" class="form-control mb-3" maxlength="50" placeholder="Example: Co-Investigator" required />
+                <button type="submit" class="btn btn-primary btn-compact">Join project</button>
+            </form>
+        }
+    </div>
+</section>
+
+<h2 class="section-title">Projects you take part in</h2>
+<partial name="_ResultTable" model="@(new ResultTable
+{
+    Table = ViewBag.Projects as DataTable,
+    Error = ViewBag.Error as string,
+    Label = "My research projects",
+    EmptyMessage = "You are not part of any research project yet."
+})" />

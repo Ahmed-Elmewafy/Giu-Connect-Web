@@ -1,0 +1,22 @@
+@{
+    ViewData["Title"] = "My Interviews";
+    var error = ViewBag.Error as string;
+}
+
+<div class="page-heading">
+    <a class="back-link" asp-controller="Home" asp-action="Index">&larr; Dashboard</a>
+    <h1>My Interviews</h1>
+</div>
+
+@if (error != null)
+{
+    <div class="alert alert-danger">@error</div>
+}
+else
+{
+    <h2 class="section-title">Upcoming</h2>
+    <partial name="_ResultTable" model="@(new ResultTable { Table = ViewBag.Upcoming as DataTable, Label = "Upcoming interviews", EmptyMessage = "You have no upcoming interviews." })" />
+
+    <h2 class="section-title">Past</h2>
+    <partial name="_ResultTable" model="@(new ResultTable { Table = ViewBag.Past as DataTable, Label = "Past interviews", EmptyMessage = "You have no past interviews." })" />
+}

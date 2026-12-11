@@ -1,0 +1,70 @@
+@using System.Data
+@{
+    ViewData["Title"] = "Notifications";
+    var unreadOnly = ViewBag.UnreadOnly as bool? ?? false;
+    var unreadCount = ViewBag.UnreadCount as int?;
+    var table = ViewBag.Notifications as DataTable;
+    var error = ViewBag.Error as string;
+}
+
+<div class="page-heading">
+    <a class="back-link" asp-controller="Home" asp-action="Index">&larr; Dashboard</a>
+    <h1>Notifications</h1>
+</div>
+
+<div id="notifications-app" data-ajax-region>
+    <section class="panel" aria-labelledby="filter-heading">
+        <h2 id="filter-heading">
+            @(unreadCount.HasValue ? $"You have {unreadCount} unread notification{(unreadCount == 1 ? "" : "s")}" : "Your notifications")
+        </h2>
+        <div class="role-picker">
+            <a asp-action="Index" data-ajax class="btn btn-outline-primary btn-compact @(!unreadOnly ? "active" : "")" aria-current="@(!unreadOnly ? "true" : null)">All</a>
+            <a asp-action="Index" asp-route-unreadOnly="true" data-ajax class="btn btn-outline-primary btn-compact @(unreadOnly ? "active" : "")" aria-current="@(unreadOnly ? "true" : null)">Unread only</a>
+            @if (unreadCount > 0)
+            {
+                <form asp-action="MarkAllRead" method="post" data-ajax>
+                    <input type="hidden" name="unreadOnly" value="@unreadOnly.ToString().ToLower()" />
+                    <button type="submit" class="btn btn-primary btn-compact">Mark all as read</button>
+                </form>
+            }
+        </div>
+    </section>
+
+    @if (error != null)
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+    else if (table == null || table.Rows.Count == 0)
+    {
+        <p class="text-muted empty-note">@(unreadOnly ? "You have no unread notifications." : "You have no notifications yet.")</p>
+    }
+    else
+    {
+        <ul class="notification-list">
+            @foreach (DataRow n in table.Rows)
+            {
+                var isRead = n["read_status"] is bool r && r;
+                <li class="notification-item @(isRead ? "is-read" : "")">
+                    <div class="notification-meta">
+                        <span class="badge bg-secondary">@n["category"]</span>
+                        <span class="badge @(n["urgency"]?.ToString() == "High" ? "bg-danger" : "bg-info")">@n["urgency"]</span>
+                        <time>@(n["timestamp"] is DateTime t ? t.ToString("dd MMM yyyy, HH:mm") : "")</time>
+                        @if (!isRead)
+                        {
+                            <span class="unread-dot">Unread</span>
+                        }
+                    </div>
+                    <p>@n["message"]</p>
+                    @if (!isRead)
+                    {
+                        <form asp-action="MarkRead" method="post" data-ajax>
+                            <input type="hidden" name="notifId" value="@n["notif_id"]" />
+                            <input type="hidden" name="unreadOnly" value="@unreadOnly.ToString().ToLower()" />
+                            <button type="submit" class="btn btn-outline-primary btn-sm">Mark as read</button>
+                        </form>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</div>

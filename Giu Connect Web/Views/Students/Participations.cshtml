@@ -1,0 +1,17 @@
+@{
+    ViewData["Title"] = "My Participations";
+}
+
+<div class="page-heading">
+    <a class="back-link" asp-controller="Home" asp-action="Index">&larr; Dashboard</a>
+    <h1>My Participations</h1>
+</div>
+
+<p class="text-muted">Your participations in short programs and mobility programs.</p>
+<partial name="_ResultTable" model="@(new ResultTable
+{
+    Table = ViewBag.Participations as DataTable,
+    Error = ViewBag.Error as string,
+    Label = "My participations",
+    EmptyMessage = "You have no participations yet."
+})" />

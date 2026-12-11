@@ -1,0 +1,125 @@
+@using Giu_Connect_Web.Controllers
+@{
+    ViewData["Title"] = "Professor Visits";
+    var professors = ViewBag.PartnerProfessors as List<LookupItem> ?? new();
+    var faculties = ViewBag.Faculties as List<LookupItem> ?? new();
+    var agreements = ViewBag.Agreements as List<LookupItem> ?? new();
+    var visits = ViewBag.VisitChoices as List<LookupItem> ?? new();
+}
+
+<div class="page-heading">
+    <a class="back-link" asp-controller="Home" asp-action="Index">&larr; Dashboard</a>
+    <h1>Professor Visits</h1>
+</div>
+
+<section class="panel" aria-labelledby="actions-heading">
+    <h2 id="actions-heading">What would you like to do?</h2>
+    <div class="action-buttons">
+        <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#action-schedule" aria-expanded="false" aria-controls="action-schedule">Schedule a visit</button>
+        <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#action-agenda" aria-expanded="false" aria-controls="action-agenda">Add agenda activity</button>
+    </div>
+
+    <div id="action-panels">
+        <div class="collapse action-panel" id="action-schedule" data-bs-parent="#action-panels">
+            <form asp-action="ScheduleVisit" method="post" class="wide-form row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="v-prof">Partner professor</label>
+                    <select name="partnerProfId" id="v-prof" class="form-select" required>
+                        <option value="">Select a professor</option>
+                        @foreach (var p in professors)
+                        {
+                            <option value="@p.Id">@p.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="v-faculty">Host faculty</label>
+                    <select name="hostFacultyId" id="v-faculty" class="form-select" required>
+                        <option value="">Select a faculty</option>
+                        @foreach (var f in faculties)
+                        {
+                            <option value="@f.Id">@f.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="v-agreement">Cooperation agreement</label>
+                    <select name="agreementId" id="v-agreement" class="form-select" required>
+                        <option value="">Select an agreement</option>
+                        @foreach (var a in agreements)
+                        {
+                            <option value="@a.Id">@a.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="v-start">Start date</label>
+                    <input type="date" name="startDate" id="v-start" class="form-control" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="v-end">End date</label>
+                    <input type="date" name="endDate" id="v-end" class="form-control" required />
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="v-purpose">Purpose</label>
+                    <input type="text" name="purpose" id="v-purpose" class="form-control" maxlength="300" required />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="v-travel">Travel arrangements</label>
+                    <input type="text" name="travelArr" id="v-travel" class="form-control" maxlength="300" placeholder="Optional" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="v-stay">Accommodation</label>
+                    <input type="text" name="accommodationArr" id="v-stay" class="form-control" maxlength="300" placeholder="Optional" />
+                </div>
+                <div class="col-12"><button type="submit" class="btn btn-primary btn-compact">Schedule visit</button></div>
+            </form>
+        </div>
+
+        <div class="collapse action-panel" id="action-agenda" data-bs-parent="#action-panels">
+            @if (visits.Count == 0)
+            {
+                <p class="mb-0">You do not coordinate any visits yet. Schedule a visit first.</p>
+            }
+            else
+            {
+                <form asp-action="AddAgendaItem" method="post">
+                    <label class="form-label" for="a-visit">Visit</label>
+                    <select name="visitId" id="a-visit" class="form-select mb-2" required>
+                        <option value="">Select a visit</option>
+                        @foreach (var v in visits)
+                        {
+                            <option value="@v.Id">@v.Name</option>
+                        }
+                    </select>
+                    <label class="form-label" for="a-type">Activity type</label>
+                    <select name="activityType" id="a-type" class="form-select mb-2" required>
+                        <option value="">Select activity type</option>
+                        @foreach (var t in CooperationController.ActivityTypes)
+                        {
+                            <option value="@t">@t</option>
+                        }
+                    </select>
+                    <label class="form-label" for="a-title">Title</label>
+                    <input type="text" name="title" id="a-title" class="form-control mb-2" maxlength="200" required />
+                    <label class="form-label" for="a-when">Date and time</label>
+                    <input type="datetime-local" name="dateTime" id="a-when" class="form-control mb-2" required />
+                    <label class="form-label" for="a-location">Location</label>
+                    <input type="text" name="location" id="a-location" class="form-control mb-2" maxlength="100" placeholder="Optional" />
+                    <label class="form-label" for="a-audience">Audience</label>
+                    <input type="text" name="audience" id="a-audience" class="form-control mb-3" maxlength="100" placeholder="Example: Master students (optional)" />
+                    <button type="submit" class="btn btn-primary btn-compact">Add activity</button>
+                </form>
+            }
+        </div>
+    </div>
+</section>
+
+<h2 class="section-title">Visits you coordinate</h2>
+<partial name="_ResultTable" model="@(new ResultTable
+{
+    Table = ViewBag.MyVisits as DataTable,
+    Error = ViewBag.Error as string,
+    Label = "Visits you coordinate",
+    EmptyMessage = "You do not coordinate any professor visits yet."
+})" />

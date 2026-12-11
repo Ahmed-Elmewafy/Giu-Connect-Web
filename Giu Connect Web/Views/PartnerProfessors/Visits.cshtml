@@ -1,0 +1,90 @@
+@{
+    ViewData["Title"] = "My Visits to GIU";
+    var myVisits = ViewBag.MyVisits as List<LookupItem> ?? new();
+    var agreements = ViewBag.Agreements as List<LookupItem> ?? new();
+    var faculties = ViewBag.Faculties as List<LookupItem> ?? new();
+    var visitId = ViewBag.VisitId as int?;
+}
+
+<div class="page-heading">
+    <a class="back-link" asp-controller="Home" asp-action="Index">&larr; Dashboard</a>
+    <h1>My Visits to GIU</h1>
+</div>
+
+<div id="visits-app" data-ajax-region>
+    <section class="panel" aria-labelledby="actions-heading">
+        <h2 id="actions-heading">Actions</h2>
+        <div class="action-buttons">
+            <button class="btn btn-outline-primary btn-compact collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#action-request" aria-expanded="false" aria-controls="action-request">Request a visit</button>
+        </div>
+        <div class="collapse action-panel" id="action-request">
+            @if (agreements.Count == 0)
+            {
+                <p class="mb-0">Your university has no cooperation agreement with GIU yet, so a visit cannot be requested.</p>
+            }
+            else
+            {
+                <form asp-action="RequestVisit" method="post" data-ajax>
+                    <label class="form-label" for="rv-agreement">Cooperation agreement</label>
+                    <select name="agreementId" id="rv-agreement" class="form-select mb-2" required>
+                        <option value="">Select an agreement</option>
+                        @foreach (var a in agreements)
+                        {
+                            <option value="@a.Id">@a.Name</option>
+                        }
+                    </select>
+                    <label class="form-label" for="rv-faculty">Host faculty at GIU</label>
+                    <select name="hostFacultyId" id="rv-faculty" class="form-select mb-2" required>
+                        <option value="">Select a faculty</option>
+                        @foreach (var f in faculties)
+                        {
+                            <option value="@f.Id">@f.Name</option>
+                        }
+                    </select>
+                    <label class="form-label" for="rv-start">Start date</label>
+                    <input type="date" name="startDate" id="rv-start" class="form-control mb-2" required />
+                    <label class="form-label" for="rv-end">End date</label>
+                    <input type="date" name="endDate" id="rv-end" class="form-control mb-2" required />
+                    <label class="form-label" for="rv-purpose">Purpose</label>
+                    <input type="text" name="purpose" id="rv-purpose" class="form-control mb-3" maxlength="300" required />
+                    <button type="submit" class="btn btn-primary btn-compact">Request visit</button>
+                </form>
+            }
+        </div>
+    </section>
+
+    <section class="panel" aria-labelledby="agenda-heading">
+        <h2 id="agenda-heading">View a visit's agenda</h2>
+        @if (myVisits.Count == 0)
+        {
+            <p class="text-muted mb-0">You have no visits yet.</p>
+        }
+        else
+        {
+            <form asp-action="Visits" method="get" data-ajax class="search-form">
+                <label class="form-label" for="visit">Visit</label>
+                <div class="input-group search-group">
+                    <select name="visitId" id="visit" class="form-select" required>
+                        <option value="">Select a visit</option>
+                        @foreach (var v in myVisits)
+                        {
+                            <option value="@v.Id" selected="@(v.Id == visitId)">@v.Name</option>
+                        }
+                    </select>
+                    <button type="submit" class="btn btn-primary btn-compact">Show</button>
+                </div>
+            </form>
+        }
+    </section>
+
+    @if (visitId.HasValue)
+    {
+        <partial name="_ResultTable" model="@(new ResultTable
+        {
+            Table = ViewBag.Agenda as DataTable,
+            Error = ViewBag.Error as string,
+            Label = "Visit agenda",
+            EmptyMessage = "No activities have been added to this visit's agenda yet."
+        })" />
+    }
+</div>

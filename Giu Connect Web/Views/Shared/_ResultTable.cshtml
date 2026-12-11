@@ -1,0 +1,70 @@
+@model ResultTable
+@using System.Data
+@using System.Globalization
+@{
+    // Turns column names such as "app_close_date" or "My_Role" into "App close date" / "My role".
+    static string Header(string name)
+    {
+        var text = name.Replace('_', ' ').Trim();
+        return text.Length == 0 ? text : char.ToUpper(text[0]) + text.Substring(1).ToLower();
+    }
+
+    static string Cell(object value) => value switch
+    {
+        DBNull => "-",
+        DateTime d when d.TimeOfDay == TimeSpan.Zero => d.ToString("dd MMM yyyy", CultureInfo.InvariantCulture),
+        DateTime d => d.ToString("dd MMM yyyy, HH:mm", CultureInfo.InvariantCulture),
+        DateOnly d => d.ToString("dd MMM yyyy", CultureInfo.InvariantCulture),
+        TimeSpan t => t.ToString(@"hh\:mm"),
+        bool b => b ? "Yes" : "No",
+        decimal m => m.ToString("0.##", CultureInfo.InvariantCulture),
+        _ => string.IsNullOrWhiteSpace(value.ToString()) ? "-" : value.ToString()!
+    };
+
+    var columns = Model.Table?.Columns.Cast<DataColumn>()
+        .Where(c => !c.ColumnName.StartsWith("__") && !Model.HiddenColumns.Contains(c.ColumnName, StringComparer.OrdinalIgnoreCase))
+        .ToList() ?? new List<DataColumn>();
+}
+
+@if (Model.Error != null)
+{
+    <div class="alert alert-danger">@Model.Error</div>
+}
+else if (Model.Table == null || Model.Table.Rows.Count == 0)
+{
+    <p class="text-muted empty-note">@Model.EmptyMessage</p>
+}
+else
+{
+    <div class="admin-table-wrap" role="region" aria-label="@Model.Label" tabindex="0">
+        <table class="table table-bordered">
+            <thead>
+                <tr>
+                    @foreach (var c in columns)
+                    {
+                        <th scope="col">@Header(c.ColumnName)</th>
+                    }
+                    @if (Model.Actions != null)
+                    {
+                        <th scope="col">Actions</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (DataRow row in Model.Table.Rows)
+                {
+                    <tr>
+                        @foreach (var c in columns)
+                        {
+                            <td>@Cell(row[c])</td>
+                        }
+                        @if (Model.Actions != null)
+                        {
+                            <td class="row-actions">@Model.Actions(row)</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
