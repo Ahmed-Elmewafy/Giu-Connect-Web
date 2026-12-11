@@ -83,6 +83,11 @@ namespace Giu_Connect_Web.Controllers
                 Fail("Failed to join project: Please enter your role in the project.");
                 return RedirectToAction("MyProjects");
             }
+            if (role.Trim().Length > 50)
+            {
+                Fail("Failed to join project: Role must be 50 characters or fewer.");
+                return RedirectToAction("MyProjects");
+            }
 
             if (await CallProcedureAsync("JoinResearchProject", "Failed to join project",
                     ("partner_prof_id", CurrentPersonId), ("project_id", projectId), ("role", role.Trim())) is (true, var message))
@@ -142,7 +147,7 @@ namespace Giu_Connect_Web.Controllers
                     new ActionForm
                     {
                         Id = "participant", Button = "Add GIU participant", Action = "AddParticipant", Submit = "Add participant", Unavailable = noProject,
-                        Fields = { hidden, FormField.Select("academicId", "GIU academic", academics), new("role", "Role in the project") { MaxLength = 255, Placeholder = "Example: Co-Investigator" } }
+                        Fields = { hidden, FormField.Select("academicId", "GIU academic", academics), new("role", "Role in the project") { MaxLength = 50, Placeholder = "Example: Co-Investigator" } }
                     },
                     new ActionForm
                     {
@@ -206,6 +211,7 @@ namespace Giu_Connect_Web.Controllers
         {
             if (Deny("GIUAcademic") is { } denied) return denied;
             if (Clean(role) == null) Fail("Failed to add participant: Enter their role in the project.");
+            else if (role.Trim().Length > 50) Fail("Failed to add participant: Role must be 50 characters or fewer.");
             else await RunAsync("AddGIUParticipant", "Failed to add participant", "Participant added to the project.",
                 ("academic_id", academicId), ("project_id", projectId), ("role", role.Trim()));
             return RedirectToAction("Manage", new { projectId });

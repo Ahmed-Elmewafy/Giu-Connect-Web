@@ -80,21 +80,40 @@ namespace Giu_Connect_Web.Controllers
                 return View();
             }
 
-            if (await _context.People.AnyAsync(p => p.Email == email))
+            var trimmedName = fullName.Trim();
+            var trimmedEmail = email.Trim();
+            var trimmedPhone = phone.Trim();
+
+            if (await _context.People.AnyAsync(p => p.Email == trimmedEmail))
             {
                 TempData["Error"] = "Registration failed: Email is already in use. Please enter a different email address.";
                 return View();
             }
 
-            if (await _context.People.AnyAsync(p => p.Phone == phone))
+            if (await _context.People.AnyAsync(p => p.Phone == trimmedPhone))
             {
                 TempData["Error"] = "Registration failed: Phone number is already in use. Please enter a different phone number.";
                 return View();
             }
 
-            await _context.Database.ExecuteSqlRawAsync(
-                "EXEC RegisterSystemAdmin @p0, @p1, @p2, @p3",
-                fullName, email, phone, password);
+            try
+            {
+                _context.People.Add(new Person
+                {
+                    FullName = trimmedName,
+                    Email = trimmedEmail,
+                    Phone = trimmedPhone,
+                    Password = password,
+                    AccountStatus = "Active"
+                });
+                await _context.SaveChangesAsync();
+            }
+            catch (Exception ex)
+            {
+                var reason = (ex.InnerException ?? ex).Message;
+                TempData["Error"] = $"Registration failed: {reason} Please check the entered values and try again.";
+                return View();
+            }
 
             TempData["Success"] = "System Admin account created successfully! You can now log in.";
             return RedirectToAction("Login");

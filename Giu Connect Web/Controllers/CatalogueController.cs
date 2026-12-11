@@ -13,7 +13,7 @@ namespace Giu_Connect_Web.Controllers
         {
         }
 
-        // GIU catalogue: AddFaculty, AddDepartment, AddField, AddResearchArea, ClassifyProgram, AddPrerequisite
+        // GIU catalogue: AddFaculty, AddDepartment, AddField, AddResearchArea, AddSkill, ClassifyProgram, AddPrerequisite
         public async Task<IActionResult> Index()
         {
             if (Deny(Role) is { } denied) return denied;
@@ -26,7 +26,7 @@ namespace Giu_Connect_Web.Controllers
             return View("ActionPage", new ActionPage
             {
                 Title = "Faculties, Fields & Courses",
-                Intro = "Add faculties, departments, fields and research areas, classify programs into fields and set course prerequisites.",
+                Intro = "Add faculties, departments, fields, research areas and skills, classify programs into fields and set course prerequisites.",
                 Forms =
                 {
                     new ActionForm
@@ -50,6 +50,16 @@ namespace Giu_Connect_Web.Controllers
                         Id = "area", Button = "Add research area", Action = "AddResearchArea", Submit = "Add research area",
                         Unavailable = fields.Count == 0 ? "Add a field first." : null,
                         Fields = { FormField.Select("fieldId", "Field", fields), new("name", "Name") { MaxLength = 150 }, new("description", "Description", "textarea", false) { MaxLength = 500 } }
+                    },
+                    new ActionForm
+                    {
+                        Id = "skill", Button = "Add skill", Action = "AddSkill", Submit = "Add skill",
+                        Fields =
+                        {
+                            new("name", "Name") { MaxLength = 100 },
+                            new("category", "Category", "text", false) { MaxLength = 50, Placeholder = "Example: Programming" },
+                            new("description", "Description", "textarea", false) { MaxLength = 500 }
+                        }
                     },
                     new ActionForm
                     {
@@ -100,6 +110,16 @@ namespace Giu_Connect_Web.Controllers
             if (Clean(name) == null) Fail("Failed to add research area: Name is required.");
             else await RunAsync("AddResearchArea", "Failed to add research area", $"Research area '{name.Trim()}' added.",
                 ("name", name.Trim()), ("description", Clean(description)), ("field_id", fieldId));
+            return RedirectToAction("Index");
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> AddSkill(string name, string? category, string? description)
+        {
+            if (Deny(Role) is { } denied) return denied;
+            if (Clean(name) == null) Fail("Failed to add skill: Name is required.");
+            else await RunAsync("AddSkill", "Failed to add skill", $"Skill '{name.Trim()}' added.",
+                ("name", name.Trim()), ("category", Clean(category)), ("description", Clean(description)));
             return RedirectToAction("Index");
         }
 
